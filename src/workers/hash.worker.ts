@@ -1,0 +1,2 @@
+import {sha256} from '@noble/hashes/sha256';import {bytesToHex} from '@noble/hashes/utils';
+self.onmessage=async(event:MessageEvent<{id:string;blob:Blob}>)=>{const hash=sha256.create();try{const reader=event.data.blob.stream().getReader();while(true){const result=await reader.read();if(result.done)break;hash.update(result.value);}self.postMessage({id:event.data.id,hash:bytesToHex(hash.digest())});}catch(e){self.postMessage({id:event.data.id,error:String(e)});}};

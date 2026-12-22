@@ -1,0 +1,8 @@
+import {SaxesParser} from 'saxes';
+export interface XmlNode {name:string;attrs:Record<string,string>;children:(XmlNode|string)[];index:number}
+export function xml(input:string):XmlNode{const root:XmlNode={name:'#root',attrs:{},children:[],index:0};const stack=[root];const parser=new SaxesParser({xmlns:false});parser.on('doctype',()=>{throw Error('DOCTYPE không được hỗ trợ');});parser.on('opentag',tag=>{if(stack.length>512)throw Error('XML lồng quá sâu');const parent=stack.at(-1)!;const attrs:Record<string,string>={};for(const [k,v] of Object.entries(tag.attributes))attrs[k]=String(v);const node={name:tag.name,attrs,children:[],index:parent.children.length};parent.children.push(node);stack.push(node);});parser.on('text',text=>stack.at(-1)!.children.push(text));parser.on('cdata',text=>stack.at(-1)!.children.push(text));parser.on('closetag',()=>stack.pop());parser.write(input).close();return root;}
+export const local=(node:XmlNode)=>node.name.split(':').at(-1)!;
+export function children(node:XmlNode,name?:string):XmlNode[]{return node.children.filter((it):it is XmlNode=>typeof it!=='string'&&(!name||local(it)===name));}
+export function descendants(node:XmlNode,name:string):XmlNode[]{const out:XmlNode[]=[];for(const child of children(node)){if(local(child)===name)out.push(child);out.push(...descendants(child,name));}return out;}
+export function textOf(node:XmlNode):string{return node.children.map(c=>typeof c==='string'?c:textOf(c)).join('');}
+export function attr(node:XmlNode|undefined,key:string):string|undefined {if(!node)return;return node.attrs[key]??Object.entries(node.attrs).find(([k])=>k.split(':').at(-1)===key)?.[1];}

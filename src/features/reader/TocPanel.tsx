@@ -1,0 +1,2 @@
+import type {TableOfContentsEntry} from '../../content/revision';import type {ReadingAnchor} from '../../content/locators';
+export function TocPanel({entries,onNavigate}:{entries:TableOfContentsEntry[];onNavigate:(a:ReadingAnchor)=>void}){return <div class="stack">{entries.length?entries.map(item=><button class="toc-item" style={{paddingLeft:`${12+(item.level-1)*12}px`}} onClick={()=>onNavigate(item.targetAnchor)}>{item.label}</button>):<p class="muted">Tài liệu không có mục lục.</p>}</div>;}

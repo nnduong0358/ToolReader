@@ -1,0 +1,4 @@
+import {writerUrls,WRITER_CACHE} from './engine-manifest';
+export async function registerPwa(){if('serviceWorker'in navigator&&import.meta.env.PROD){await navigator.serviceWorker.register('/service-worker.js');await navigator.serviceWorker.ready;}}
+export async function writerReady(){if(!('caches'in window))return false;const cache=await caches.open(WRITER_CACHE);return (await Promise.all(writerUrls.map(path=>cache.match(path)))).every(Boolean);}
+export async function prepareWriter(progress:(ratio:number)=>void){const cache=await caches.open(WRITER_CACHE);for(let i=0;i<writerUrls.length;i++){const path=writerUrls[i];if(!await cache.match(path)){const response=await fetch(path);if(!response.ok)throw new Error('Không tải được bộ chuyển đổi Word.');await cache.put(path,response);}progress((i+1)/writerUrls.length);}}

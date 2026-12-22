@@ -1,0 +1,1 @@
+export function wordSpans(text:string):{start:number;end:number}[]{const spans:{start:number;end:number}[]=[];for(const match of text.matchAll(/\p{Script=Han}|[^\s\p{Script=Han}]+/gu)){if(/[\p{L}\p{N}]/u.test(match[0]))spans.push({start:match.index!,end:match.index!+match[0].length});}return spans;}

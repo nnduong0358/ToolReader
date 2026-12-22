@@ -1,0 +1,2 @@
+import {test,expect} from '@playwright/test';
+test('PWA reloads without network',async({page,context})=>{await page.goto('/');await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);await context.setOffline(true);await page.reload();await expect(page.getByText('ToolReader',{exact:true})).toBeVisible();await context.setOffline(false);});

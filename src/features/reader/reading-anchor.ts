@@ -1,0 +1,2 @@
+import type {ContentBlock} from '../../content/model';import type {ReadingAnchor} from '../../content/locators';import type {ContentRevision} from '../../content/revision';
+export function anchorFor(block:ContentBlock,revision:ContentRevision,viewId:string,ratio=0):ReadingAnchor{return {sourceHash:revision.sourceHash,revisionId:revision.id,viewId,blockId:block.id,sourceLocator:block.source,textOffset:0,affinity:'before',positionRatio:Math.min(1,Math.max(0,ratio)),quoteAfter:block.kind==='text'?block.text.slice(0,100):undefined};}

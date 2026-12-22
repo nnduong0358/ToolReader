@@ -1,0 +1,3 @@
+import {normalizeWithOffsets} from '../normalize/source-map';
+export function displayOffsetToSource(offsets:number[],position:number){return offsets[Math.min(Math.max(0,position),offsets.length-1)]??position;}
+export function findMatches(text:string,query:string){const source=normalizeWithOffsets(text,true);const term=query.normalize('NFC').toLocaleLowerCase('vi');const results:{start:number;end:number}[]=[];if(!term)return results;for(let start=source.text.indexOf(term);start>=0;start=source.text.indexOf(term,start+Math.max(1,term.length))){results.push({start:source.offsets[start],end:source.offsets[start+term.length]});}return results;}
