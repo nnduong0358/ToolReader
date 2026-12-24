@@ -1,0 +1,12 @@
+{
+  "package": "pdfjs-dist",
+  "version": "5.4.149",
+  "license": "Apache-2.0",
+  "resources": [
+    "cmaps/",
+    "standard_fonts/",
+    "wasm/",
+    "iccs/"
+  ],
+  "worker": "Vite hashed asset; precached"
+}

@@ -1,0 +1,19 @@
+{
+  "chrome": "passed",
+  "viewports": [
+    360,
+    390,
+    768,
+    1024
+  ],
+  "verified": [
+    "offline import",
+    "theme setting",
+    "TOC navigation",
+    "viewport rotation",
+    "no document horizontal overflow",
+    "reload",
+    "late anchor restore desktop"
+  ],
+  "physicalDevices": "pending: Android, iPhone and iPad hardware unavailable"
+}

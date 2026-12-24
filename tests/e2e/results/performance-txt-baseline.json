@@ -1,0 +1,46 @@
+{
+  "fixture": "synthetic UTF-8 TXT",
+  "bytes": 52428800,
+  "chromeRuns": [
+    {
+      "firstContentMs": 3375,
+      "importCompleteMs": 20377,
+      "reopenMs": 512,
+      "frameP95Ms": 16.8
+    },
+    {
+      "firstContentMs": 3191,
+      "importCompleteMs": 17129,
+      "reopenMs": 239,
+      "frameP95Ms": 16.8
+    },
+    {
+      "firstContentMs": 7481,
+      "importCompleteMs": 25475,
+      "reopenMs": 541,
+      "frameP95Ms": 16.8
+    },
+    {
+      "firstContentMs": 3774,
+      "importCompleteMs": 15711,
+      "reopenMs": 437,
+      "frameP95Ms": 16.7
+    },
+    {
+      "firstContentMs": 3674,
+      "importCompleteMs": 16625,
+      "reopenMs": 461,
+      "frameP95Ms": 16.7
+    }
+  ],
+  "targets": {
+    "firstContentMs": 5000,
+    "reopenMs": 3000,
+    "frameP95Ms": 33
+  },
+  "scrollSampleSeconds": 3,
+  "remaining": [
+    "100 MiB DOCX/EPUB/PDF and legacy DOC cold conversion",
+    "30 second interactions and memory trace"
+  ]
+}

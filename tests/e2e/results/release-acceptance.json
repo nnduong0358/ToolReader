@@ -1,0 +1,251 @@
+{
+  "status": "Core implementation built and verified with representative fixtures. Full qualification matrix remains limited to the user-approved verification scope.",
+  "requirements": {
+    "FR-001": {
+      "status": "partial",
+      "evidence": "Chrome desktop PWA offline plus four responsive viewports tested; physical devices and mobile converter limits pending."
+    },
+    "FR-002": {
+      "status": "implemented",
+      "evidence": "Local file picker, drop/multi-file, import progress/cancel/retry and partial reader; complete cancellation/quota matrix pending."
+    },
+    "FR-003": {
+      "status": "verified representative",
+      "evidence": "All seven core formats open through canonical reader; genuine DOC 6/95/97 and image samples verified."
+    },
+    "FR-004": {
+      "status": "verified representative",
+      "evidence": "MOBI, AZW3, RTF, ODT and FB2 offline E2E; second specimen pending for some formats."
+    },
+    "FR-005": {
+      "status": "partial",
+      "evidence": "Invalid ZIP, unsafe XML/path and unsupported format handling; password/corrupt/DRM corpus incomplete."
+    },
+    "FR-006": {
+      "status": "verified representative",
+      "evidence": "57 tests for native/legacy codec auto/manual decoding, mixed Vietnamese/Han, BOM and multibyte boundaries."
+    },
+    "FR-007": {
+      "status": "partial",
+      "evidence": "Canonical order, Unicode, style runs, source bytes and exact DOCX image order verified on representative corpus; complex fidelity pending."
+    },
+    "FR-008": {
+      "status": "verified representative",
+      "evidence": "Embedded images and HTML/MD companion attachment, backup and mocked Drive roundtrip; detailed vector corpus pending."
+    },
+    "FR-009": {
+      "status": "verified representative",
+      "evidence": "Accessible image zoom, close, scroll/pan and aspect ratio tested; full repeated touch acceptance pending."
+    },
+    "FR-010": {
+      "status": "verified representative with fidelity fallback",
+      "evidence": "PDF fixed pages, original visuals, selectable/searchable text, page number navigation and high-resolution zoom; conservative reflow keeps ambiguous pages intact."
+    },
+    "FR-011": {
+      "status": "verified representative",
+      "evidence": "Vietnamese reader, fullscreen, responsive widths, auto-hide toolbar and safe areas."
+    },
+    "FR-012": {
+      "status": "partial",
+      "evidence": "EPUB authored nav/NCX and Vietnamese/English/Han heading detection; complete authored mapping for other book formats pending."
+    },
+    "FR-013": {
+      "status": "verified representative",
+      "evidence": "TOC jump, previous/next and active chapter; late chapter reload passed."
+    },
+    "FR-014": {
+      "status": "verified representative",
+      "evidence": "Scroll/paged modes and lazy page index with page navigation."
+    },
+    "FR-015": {
+      "status": "verified representative",
+      "evidence": "100–5000 words setting, CJK count, boundary image and image-only page tests; all edge-case matrix pending."
+    },
+    "FR-016": {
+      "status": "implemented",
+      "evidence": "Themes, font and reading typography settings; preserved PDF fixed layout."
+    },
+    "FR-017": {
+      "status": "verified representative",
+      "evidence": "Global and per-document preferences, reset, including sync deletion regression."
+    },
+    "FR-018": {
+      "status": "verified representative",
+      "evidence": "Late chapter reload, viewport change, checkpoint on leaving/visibility change; stale local checkpoint writes guarded."
+    },
+    "FR-019": {
+      "status": "verified representative",
+      "evidence": "Search worker, exact count and paged result window beyond 100, projected text offsets, PDF text search and navigation."
+    },
+    "FR-020": {
+      "status": "implemented",
+      "evidence": "Bookmark repository and reader panel; complete cross-device bookmark matrix pending."
+    },
+    "FR-021": {
+      "status": "verified representative",
+      "evidence": "Select a displayed replacement, map to original source and edit the existing rule directly; quick-replace Chrome check passed."
+    },
+    "FR-022": {
+      "status": "verified representative",
+      "evidence": "Global/document dictionaries, precedence and 1000 occurrences."
+    },
+    "FR-023": {
+      "status": "verified representative",
+      "evidence": "Literal, case options, whole-word, empty replacement and non-cascading rules; overlap matrix partial."
+    },
+    "FR-024": {
+      "status": "implemented",
+      "evidence": "Dictionary CRUD/toggle/undo and original view; full UX acceptance pending."
+    },
+    "FR-025": {
+      "status": "implemented",
+      "evidence": "Dictionary import/export and duplicate handling, source unaffected; comprehensive import conflict matrix pending."
+    },
+    "FR-026": {
+      "status": "verified representative",
+      "evidence": "Library cards, local status, progress, recent and remote metadata."
+    },
+    "FR-027": {
+      "status": "verified representative",
+      "evidence": "Rename, group CRUD, filters and sort on 100-document dataset."
+    },
+    "FR-028": {
+      "status": "implemented",
+      "evidence": "Recent list and remove history."
+    },
+    "FR-029": {
+      "status": "implemented",
+      "evidence": "Hash-based duplicate detection and independent documents."
+    },
+    "FR-030": {
+      "status": "implemented",
+      "evidence": "Usage, confirmation, local removal, remote-only metadata and reference GC; shared-asset race matrix pending."
+    },
+    "FR-031": {
+      "status": "mock verified",
+      "evidence": "Optional GIS connection/account/disconnect, offline unaffected; real OAuth pending."
+    },
+    "FR-032": {
+      "status": "mock verified",
+      "evidence": "TXT/DOCX source bytes, canonical bundle and inline image upload/download between two Chrome profiles."
+    },
+    "FR-033": {
+      "status": "mock verified",
+      "evidence": "Metadata journal, replacement rules, settings reset, online/visibility sync; full real account matrix pending."
+    },
+    "FR-034": {
+      "status": "partial",
+      "evidence": "Stable IDs, operation DAG/conflict variants and resolution tested in unit; real cross-device conflict matrix pending."
+    },
+    "FR-035": {
+      "status": "verified representative via mock",
+      "evidence": "Resumable upload and persistent ranged download, exact hash and remote revision checks, small interrupted download test, progress and cancel."
+    },
+    "FR-036": {
+      "status": "verified representative",
+      "evidence": "Local-first, OAuth token in RAM, explicit remote-image consent, inert parser, runtime dependency audit zero."
+    },
+    "FR-037": {
+      "status": "verified representative",
+      "evidence": "Full and metadata-only offline export, missing source notice."
+    },
+    "FR-038": {
+      "status": "verified representative",
+      "evidence": "Staged portable bundle assets, atomic publication, old revision preserved on cancellation; full/metadata backup, image order and corrupt archive retention verified."
+    },
+    "FR-039": {
+      "status": "optimized; final large-file remeasurement deferred",
+      "evidence": "Earlier five-run benchmark reports for TXT/DOCX/EPUB/PDF; later optimizations include memoized reader batches, intrinsic image dimensions, lazy asset loading, smaller PDF canvases and search worker. Further benchmark execution explicitly deferred by user."
+    }
+  },
+  "successCriteria": {
+    "SC-001": {
+      "status": "previous measurement partial",
+      "evidence": "5/5 first content target for TXT/DOCX/EPUB, 4/5 PDF. One PDF reopen took 3356 ms; optimized afterward, additional measurement deferred by user."
+    },
+    "SC-002": {
+      "status": "previous measurement partial",
+      "evidence": "30-second p95 TXT/DOCX 16.8 ms, EPUB 33.3 ms, PDF 33.4 ms. Text replacement below 1 second in measured trials. Further optimization done; remeasurement deferred."
+    },
+    "SC-003": {
+      "status": "previous measurement passed representative samples",
+      "evidence": "20 main-format trials completed; highest sampled Chrome PSS increase 446 MiB versus 1536 MiB budget. Final stress remeasurement deferred."
+    },
+    "SC-004": {
+      "status": "verified representative",
+      "evidence": "Synthetic codec corpus auto/manual tests all passed; independently sourced old Vietnamese TXT corpus remains desirable."
+    },
+    "SC-005": {
+      "status": "partial",
+      "evidence": "Representative all formats, two samples for DOCX/EPUB/DOC97/ODT/RTF, exact raw/images mock Drive and backup; 100% full corpus pending."
+    },
+    "SC-006": {
+      "status": "verified representative",
+      "evidence": "30 headings, prose negatives, authored EPUB navigation and late-chapter navigation; complete no-heading corpus pending."
+    },
+    "SC-007": {
+      "status": "partial",
+      "evidence": "Settings, pagination, image zoom, late anchor and widths tested; 20/10-cycle acceptance pending. Source phrase edit after replacement and PDF page navigation verified on final build."
+    },
+    "SC-008": {
+      "status": "partial",
+      "evidence": "1,000 occurrences and scope/case/whole-word/non-cascading tests; 10-case full matrix and transfer variants pending."
+    },
+    "SC-009": {
+      "status": "partial",
+      "evidence": "100 documents query/sort checked; first-time human usability test requires participants."
+    },
+    "SC-010": {
+      "status": "blocked real account",
+      "evidence": "Google OAuth project client ID and authorized test account unavailable; two mocked source formats passed."
+    },
+    "SC-011": {
+      "status": "partial",
+      "evidence": "3 valid restores and corrupt ZIP preservation; ≥5 and interrupted/conflict matrix pending. Portable restore now stages all content before publication and cancels safely; additional repetitive restore tests deferred."
+    },
+    "SC-012": {
+      "status": "partial",
+      "evidence": "360/390/768/1024 Chrome viewport and orientation tests passed; physical mobile/tablet unavailable. Wide embedded image and zoom/close on 360px viewport additionally passed."
+    }
+  },
+  "userStories": {
+    "US1": "offline TXT and encoding verified",
+    "US2": "reader controls, authored/detected TOC, settings, pagination and late anchor verified",
+    "US3": "quick replacement and scoped dictionary verified",
+    "US4": "core multi-format reader verified on representative samples",
+    "US5": "library and groups including 100-document query verified",
+    "US6": "Drive mock verified, authorized real OAuth pending",
+    "US7": "full/metadata backup and corruption preservation verified",
+    "US8": "all extended formats representative offline verified"
+  },
+  "constitution": {
+    "localFirst": "verified by network-offline Chrome flows",
+    "readerUX": "responsive viewport tests and direct navigation",
+    "performance": "Previous benchmark evidence retained; new large-file benchmark deferred by user. Final ordinary build and regression passed.",
+    "contentFidelity": "Canonical block order, source SHA-256, staged asset retention, representative images and backup/Drive roundtrip checked; full complex-image corpus deferred.",
+    "drive": "authorized mock and upload/download, real OAuth pending"
+  },
+  "reports": [
+    "regression-summary.json",
+    "performance.json",
+    "performance-docx.json",
+    "performance-epub.json",
+    "performance-pdf.json",
+    "encoding-acceptance.json",
+    "legacy-word-acceptance.json",
+    "reader-library-usability.json",
+    "mobile-acceptance.json",
+    "drive-mock-acceptance.json",
+    "drive-real-acceptance.json",
+    "backup-acceptance.json",
+    "extended-formats-acceptance.json",
+    "security-recovery.json"
+  ],
+  "userVerificationScope": {
+    "requested": "Code carefully; practical tests/build using small data, no additional large-file stress tests.",
+    "externalBlockers": [
+      "real Google Drive OAuth client ID and authorized account",
+      "physical mobile/tablet and human usability participants"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import { validateBlock, type ContentBlock } from '../model';
 import type { ContentBatch } from '../revision';
-export const BATCH_TARGET=128*1024;
+export const BATCH_TARGET=64*1024;
 const BATCH_MAX=1024*1024;
 export function makeBatch(revisionId:string,viewId:string,index:number,blocks:ContentBlock[]):ContentBatch {
   if(!blocks.length)throw new Error('Lô nội dung trống');

@@ -1,0 +1,65 @@
+{
+  "format": "epub",
+  "bytes": 104681848,
+  "chromeRuns": [
+    {
+      "firstContentMs": 4931,
+      "importCompleteMs": 14084,
+      "reopenMs": 440,
+      "frameP95Ms": 33.4,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 124,
+      "ruleResponseMs": 204,
+      "peakMemoryIncreaseMiB": 371
+    },
+    {
+      "firstContentMs": 4948,
+      "importCompleteMs": 16278,
+      "reopenMs": 545,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 203,
+      "ruleResponseMs": 269,
+      "peakMemoryIncreaseMiB": 346
+    },
+    {
+      "firstContentMs": 6280,
+      "importCompleteMs": 19577,
+      "reopenMs": 841,
+      "frameP95Ms": 33.4,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 130,
+      "ruleResponseMs": 136,
+      "peakMemoryIncreaseMiB": 347
+    },
+    {
+      "firstContentMs": 4823,
+      "importCompleteMs": 14967,
+      "reopenMs": 498,
+      "frameP95Ms": 16.7,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 124,
+      "ruleResponseMs": 152,
+      "peakMemoryIncreaseMiB": 342
+    },
+    {
+      "firstContentMs": 5145,
+      "importCompleteMs": 16327,
+      "reopenMs": 335,
+      "frameP95Ms": 33.3,
+      "scrollSampleSeconds": 30,
+      "settingsResponseMs": 103,
+      "ruleResponseMs": 101,
+      "peakMemoryIncreaseMiB": 395
+    }
+  ],
+  "memoryMethod": "Linux Chrome process PSS sampled every second via CDP process IDs",
+  "targets": {
+    "firstContentMs": 10000,
+    "minimumFirstContentPasses": 4,
+    "reopenMs": 3000,
+    "frameP95Ms": 33,
+    "ruleResponseMs": 1000,
+    "peakMemoryIncreaseMiB": 1536
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "phase": 8,
+  "typecheck": "passed",
+  "unitTests": 31,
+  "build": "passed",
+  "chromeE2E": "TXT and DOCX roundtrip passed in two independent mocked Drive profiles; exact raw bytes, dictionary, normalized content and embedded images",
+  "realDrive": "blocked: Google OAuth client ID and authorized test account unavailable",
+  "additionalVerification": [
+    "sync preference reset publishes field deletion",
+    "cross-tab locks for document transfer"
+  ]
+}

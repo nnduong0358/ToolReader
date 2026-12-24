@@ -1,0 +1,11 @@
+{
+  "phase": 9,
+  "typecheck": "passed",
+  "unitTests": 31,
+  "build": "passed",
+  "chromeE2E": "TXT full backup, DOCX full/metadata-only restore, malformed backup retains existing library passed",
+  "remaining": [
+    "five-run acceptance and conflict/corrupt/interrupted import matrix"
+  ],
+  "validRestores": 3
+}

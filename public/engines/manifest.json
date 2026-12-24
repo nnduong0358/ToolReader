@@ -1,1 +1,73 @@
-{"schemaVersion":1,"formats":{},"resources":[]}
+{
+  "schemaVersion": 1,
+  "formats": {
+    "txt": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "docx": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "pdf": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "epub": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "md": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "html": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "odt": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "fb2": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "mobi": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "azw3": {
+      "engine": "app-shell",
+      "offline": "precache"
+    },
+    "doc": {
+      "engine": "x2t",
+      "offline": "prepare"
+    },
+    "rtf": {
+      "engine": "x2t",
+      "offline": "prepare"
+    }
+  },
+  "resources": [
+    {
+      "engine": "x2t",
+      "version": "v9.3.2+4",
+      "notice": "x2t/NOTICE.md"
+    },
+    {
+      "engine": "writer",
+      "manifest": "writer/upstream-manifest.json"
+    },
+    {
+      "engine": "pdfjs-dist",
+      "version": "5.4.149",
+      "manifest": "pdf/manifest.json"
+    },
+    {
+      "engine": "foliate-js",
+      "manifest": "ebooks/manifest.json"
+    }
+  ]
+}

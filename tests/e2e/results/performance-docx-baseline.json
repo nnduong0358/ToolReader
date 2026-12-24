@@ -1,0 +1,46 @@
+{
+  "format": "docx",
+  "bytes": 104684928,
+  "chromeRuns": [
+    {
+      "firstContentMs": 6266,
+      "importCompleteMs": 17329,
+      "reopenMs": 454,
+      "frameP95Ms": 16.7,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 6259,
+      "importCompleteMs": 16238,
+      "reopenMs": 396,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 6828,
+      "importCompleteMs": 15797,
+      "reopenMs": 534,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 6477,
+      "importCompleteMs": 18543,
+      "reopenMs": 460,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 8295,
+      "importCompleteMs": 20347,
+      "reopenMs": 684,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 30
+    }
+  ],
+  "targets": {
+    "firstContentMs": 10000,
+    "reopenMs": 3000,
+    "frameP95Ms": 33
+  }
+}

@@ -1,0 +1,33 @@
+.rule-word-option {
+  position: relative;
+  min-height: 36px;
+  gap: 4px;
+}
+
+button.rule-word-help {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 14px;
+}
+
+.rule-word-option .rule-word-hint {
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  left: 0;
+  width: min(240px, 100%);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 2px 8px #0002;
+}
+
+.rule-word-option .rule-word-hint[hidden] { display: none }
+
+@media (hover: hover) {
+  .rule-word-option .rule-word-help:hover + .rule-word-hint[hidden] { display: block }
+}

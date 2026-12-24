@@ -1,0 +1,21 @@
+{
+  "status": "passed representative tests",
+  "test": "tests/e2e/drive-roundtrip.spec.ts",
+  "profilesPerRun": 2,
+  "formats": [
+    "txt",
+    "docx"
+  ],
+  "verified": [
+    "OAuth token flow simulation",
+    "byte-identical source",
+    "normalized content",
+    "dictionary rules",
+    "inline images",
+    "offline read"
+  ],
+  "remaining": [
+    "retry/quota/disconnect injection matrix",
+    "real OAuth"
+  ]
+}

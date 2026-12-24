@@ -1,0 +1,14 @@
+{
+  "Word6.doc": {
+    "source": "https://github.com/apache/poi/blob/trunk/test-data/document/Word6.doc",
+    "gitBlob": "a614a0783f049de3e5ce5e61d6dedaa70ce3bcc9",
+    "sha256": "58ea3347378e85e7c8d19ad64e74ad533b2f51b30f047594b434f380712f8b50",
+    "license": "Apache-2.0 repository test data"
+  },
+  "Word95.doc": {
+    "source": "https://github.com/apache/poi/blob/trunk/test-data/document/Word95.doc",
+    "gitBlob": "a214f292585a7f1c7a8358627186df8b77af0eb8",
+    "sha256": "a7b9557e917daf29cfee6baaa90226fbfa7900ffa05cc35bdc03aafdefef5789",
+    "license": "Apache-2.0 repository test data"
+  }
+}

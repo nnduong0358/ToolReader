@@ -1,0 +1,20 @@
+{
+  "phase": 10,
+  "typecheck": "passed",
+  "unitTests": 31,
+  "build": "passed",
+  "chromeE2E": 7,
+  "verified": [
+    "FB2 with embedded image",
+    "2 RTF",
+    "2 ODT",
+    "MOBI6",
+    "AZW3/KF8",
+    "offline import and reload",
+    "image zoom"
+  ],
+  "remaining": [
+    "second specimens for FB2, MOBI, AZW3",
+    "full detailed image/DRM and backup/Drive matrix"
+  ]
+}

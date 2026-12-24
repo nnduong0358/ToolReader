@@ -1,0 +1,46 @@
+{
+  "format": "epub",
+  "bytes": 104681848,
+  "chromeRuns": [
+    {
+      "firstContentMs": 6527,
+      "importCompleteMs": 18601,
+      "reopenMs": 438,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 6923,
+      "importCompleteMs": 16894,
+      "reopenMs": 598,
+      "frameP95Ms": 49.9,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 6916,
+      "importCompleteMs": 16945,
+      "reopenMs": 535,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 6848,
+      "importCompleteMs": 18847,
+      "reopenMs": 744,
+      "frameP95Ms": 50,
+      "scrollSampleSeconds": 3
+    },
+    {
+      "firstContentMs": 7820,
+      "importCompleteMs": 17752,
+      "reopenMs": 384,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 30
+    }
+  ],
+  "targets": {
+    "firstContentMs": 10000,
+    "reopenMs": 3000,
+    "frameP95Ms": 33
+  }
+}

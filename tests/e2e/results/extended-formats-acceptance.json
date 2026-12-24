@@ -1,0 +1,20 @@
+{
+  "status": "partial",
+  "chromePasses": 7,
+  "formats": [
+    "FB2",
+    "RTF",
+    "ODT",
+    "MOBI6",
+    "AZW3/KF8"
+  ],
+  "verified": [
+    "offline load/reopen of 2 RTF and 2 ODT plus FB2/MOBI/AZW3",
+    "inline embedded image zoom on FB2/RTF/ODT/MOBI"
+  ],
+  "test": "tests/e2e/extended-formats.spec.ts",
+  "remaining": [
+    "second specimens for FB2, MOBI and AZW3",
+    "extended-format backup/Drive and DRM corpus"
+  ]
+}

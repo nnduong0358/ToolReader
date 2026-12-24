@@ -1,21 +1,19 @@
 # Quickstart – Kiểm chứng triển khai ToolReader
 
-Tài liệu xác định cách chạy/kiểm thử sau khi mã nguồn theo [plan.md](plan.md) được triển khai.
-Workspace hiện ở giai đoạn thiết kế. Các command npm, fixture và cấu hình host dưới đây sẽ được
-hiện thực qua bước tasks/implement. Tiêu chí đầy đủ nằm ở [spec.md](spec.md) SC-001–SC-012.
+ToolReader đã có mã nguồn và build PWA dùng trong Chrome. Tiêu chí nghiệm thu đầy đủ nằm ở [spec.md](spec.md) SC-001–SC-012. Kết quả kiểm thử thực tế nằm trong `tests/e2e/results/`.
 
 ## 1. Chuẩn bị và chạy
 
 - Node.js 22.12+ (LTS phù hợp Vite), npm và Chrome ổn định trên máy tính. Dùng thiết bị Chrome Android,
   iPhone và iPad thật để kiểm tra mobile. Máy nghiệm thu desktop CPU 4 lõi, RAM 8 GiB, SSD, hồ sơ Chrome mới.
-- Package lock và asset engine manifest cố định version. Kiểm tra phân phối license/notice cho Writer WASM.
+- Package lock và asset engine manifest cố định version. Bộ chuyển đổi Word chính là x2t WASM v9.3.2+4; thông tin nguồn và license nằm trong `public/engines/x2t/NOTICE.md`.
   Widevine/DRM, OCR và chuyển đổi server không thuộc scope. Corpus phải là file kiểm thử hợp pháp có expected
   text, ảnh, thứ tự và hash nguồn. Tạo fixtures synthetic hoặc file do người dùng cho phép.
 - Drive test cần Google Cloud project đã bật Drive API, OAuth Web application client ID, authorized JS
   origins localhost và HTTPS test/production đúng. Cấu hình client ID công khai qua `VITE_GOOGLE_CLIENT_ID`.
-  Dùng tài khoản thử và thư mục ToolReader của tài khoản đó. Đọc offline không yêu cầu OAuth config.
+  Xem [thiết lập Google Drive từng bước](google-drive.md) và cách chuyển dữ liệu bằng tệp sao lưu ZIP.
 
-Từ repo root sau khi scaffold:
+Từ thư mục gốc dự án:
 
 ```bash
 npm ci
@@ -26,10 +24,10 @@ npm run build
 npm run preview
 ```
 
-Dev phục vụ thử giao diện. Build/preview hoặc HTTPS test host dùng để kiểm Service Worker và cache engine.
+Mở `http://localhost:4173` sau `npm run preview` để sử dụng bản build. Sau lần tải đầu tiên, Chrome có thể mở ứng dụng offline. Trong thư viện chọn **Chuẩn bị DOC offline** để tải bộ chuyển đổi DOC/RTF một lần. Google Drive nhận OAuth Client ID công khai trực tiếp trên trang Drive hoặc qua biến môi trường `VITE_GOOGLE_CLIENT_ID`. File nguồn và nội dung chuẩn hóa được lưu trên thiết bị. Dev phục vụ thử giao diện. Build/preview hoặc HTTPS test host dùng để kiểm Service Worker và cache engine.
 Host static phải phục vụ asset/SPA route phù hợp, có header COOP/COEP đúng trên `/converter/` khi sử dụng
 engine yêu cầu cross-origin isolation. Kiểm preview/host thực sự trả header và service worker cache giữ
-header. Mobile dùng URL HTTPS có thể truy cập trong cùng mạng/host test. Lệnh test dự kiến:
+header. Mobile dùng URL HTTPS có thể truy cập trong cùng mạng/host test. Kiểm tra thường ngày dùng `npm run typecheck`, `npm run test`, `npm run build` và các bài Chrome nhỏ phù hợp thay đổi. Bộ lệnh dưới đây phục vụ nghiệm thu chi tiết khi cần.
 
 ```bash
 npm run test:contract
@@ -37,15 +35,14 @@ npm run test:e2e
 npm run test:perf
 ```
 
-Các script này là contract để bước triển khai cung cấp. Playwright chạy Chrome thực (`channel: chrome`)
-và thêm Chromium/dev; test OAuth Drive thật bằng hai hồ sơ Chrome và xác thực theo thao tác người dùng.
+Playwright chạy Chrome thực (`channel: chrome`). Benchmark dung lượng lớn là kiểm thử tùy chọn, chỉ chạy khi cần đo hiệu năng. Để chạy benchmark định dạng lớn, tạo fixtures bằng `python3 tests/fixtures/generate.py --large` (cần Pillow và ReportLab, thêm `--word` và LibreOffice để tạo mẫu DOC lớn) hoặc đặt `TOOLREADER_FIXTURE_DIR` tới thư mục đã tạo. Test OAuth Drive thật bằng hai hồ sơ Chrome và xác thực theo thao tác người dùng.
 Không lưu client secret/token vào repo hay fixture.
 
 ## 2. Kiểm chứng sớm trước triển khai adapter đầy đủ
 
 | Spike | Cách chạy / quan sát | Điều kiện |
 |---|---|---|
-| DOC legacy | Trên Chrome máy tính và offline-ready, dùng build Writer WASM đã pin, mở DOC 6/95 và 97–2003 (≥2 mỗi nhóm), xuất DOCX qua UNO, parse dữ liệu; test Word có ảnh PNG/JPEG/EMF/WMF, font Việt legacy, textbox, floating, bảng, note. Đối chiếu ảnh/text nguồn qua Word/LibreOffice desktop và hash; thử cancel/corrupt/password/macro. | Ghi build, license, filter, popup/isolation, network, wall time/peak RAM, fidelity. SC-005 nguyên nguồn, đủ chữ/ảnh theo mode; nếu chưa đạt, sửa build/parser hoặc thử engine thay thế trước nghiệm thu DOC. Mobile phải xem được bundle dù convert trực tiếp unavailable. |
+| DOC legacy | Trên Chrome máy tính và offline-ready, dùng bộ chuyển đổi x2t WASM đã pin, mở DOC 6/95 và 97–2003 (≥2 mỗi nhóm), xuất DOCX cục bộ và parse dữ liệu; test Word có ảnh PNG/JPEG/EMF/WMF, font Việt legacy, textbox, floating, bảng, note. Đối chiếu ảnh/text nguồn qua Word/LibreOffice desktop và hash; thử cancel/corrupt/password/macro. | Ghi build, license, filter, popup/isolation, network, wall time/peak RAM, fidelity. SC-005 nguyên nguồn, đủ chữ/ảnh theo mode; nếu chưa đạt, sửa build/parser hoặc thử engine thay thế trước nghiệm thu DOC. Mobile phải xem được bundle dù convert trực tiếp unavailable. |
 | DOCX | File nhỏ có text–image–text cùng đoạn, floating, VML, ảnh lặp, bảng/footnote, ảnh vector; file 100 MiB có 100 ảnh, 100.000 từ. | Ảnh đúng order; original hash giữ; target mở/đọc SC-001–003 và SC-005. |
 | PDF | PDF text + image, multi-column, scanned, xoay, mask/vector, 200 trang 100 MiB. Thử fixed/reflow/zoom/search, cache/range. | Tất cả trang gốc đúng và ảnh không thiếu; reflow đủ text/ảnh hoặc nêu page fallback; giữ locator và memory giới hạn. |
 | Codec | TXT Unicode BOM/no BOM, UTF-16 LE/BE, Windows-1258, TCVN3, VNI, VIQR, GB18030/GBK, Big5, mẫu mixed Việt/Hán, ranh giới chunk. | ≥3 mẫu mỗi nhóm FR-006, đúng encoding tự động theo SC-004, tất cả chuẩn khi chọn tay, không đổi raw hash. |

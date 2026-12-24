@@ -1,1 +1,1 @@
-<?xml version="1.0"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><body><section><title><p>Chương 1</p></title><p>Diệp Phàm.</p></section></body></FictionBook>
+<?xml version="1.0"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink"><body><section><title><p>Chương 1</p></title><p>Diệp Phàm.<image l:href="#p"/> Sau ảnh.</p></section></body><binary id="p" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2nsAAAAASUVORK5CYII=</binary></FictionBook>

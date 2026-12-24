@@ -1,0 +1,42 @@
+{
+  "status": "passed representative TXT checks",
+  "bytes": 52428800,
+  "runs": 5,
+  "firstContentPasses": 5,
+  "summary": {
+    "firstContentMs": {
+      "min": 3061,
+      "max": 3307
+    },
+    "reopenMs": {
+      "min": 339,
+      "max": 769
+    },
+    "frameP95Ms": {
+      "min": 16.8,
+      "max": 16.8
+    },
+    "ruleResponseMs": {
+      "min": 130,
+      "max": 193
+    },
+    "peakMemoryIncreaseMiB": {
+      "min": 257,
+      "max": 288
+    }
+  },
+  "verified": [
+    "offline import/reopen",
+    "native and legacy codec corpus",
+    "mixed Vietnamese/Han",
+    "chunk boundaries",
+    "source hash equality in mocked Drive",
+    "replacement and reading anchor"
+  ],
+  "evidence": [
+    "performance.json",
+    "encoding-acceptance.json",
+    "tests/e2e/txt-offline.spec.ts",
+    "tests/e2e/reader-controls.spec.ts"
+  ]
+}

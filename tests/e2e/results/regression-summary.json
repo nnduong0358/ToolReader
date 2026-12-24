@@ -1,0 +1,34 @@
+{
+  "status": "functional build passed; extensive acceptance deferred at user request",
+  "node": "22.23.3",
+  "typecheck": "passed",
+  "unitIntegrationContractTests": 88,
+  "contractTestsIncluded": 6,
+  "productionBuild": "passed",
+  "chromeFullRegression": {
+    "passed": 39,
+    "failed": 0,
+    "date": "2026-12-23",
+    "note": "Full functional suite on preceding build"
+  },
+  "chromeTargetedRegression": {
+    "passed": 12,
+    "failed": 0,
+    "notes": [
+      "9 small TXT/PDF, search, image companion, backup and Drive regression cases after storage/search changes",
+      "3 small PDF page navigation and quick-replace cases on final build, 2026-12-24"
+    ]
+  },
+  "runtimeDependencyAudit": {
+    "advisories": 0,
+    "command": "npm audit --omit=dev"
+  },
+  "appShellGzipKiB": 91,
+  "offlinePrecacheKiB": 5553.08,
+  "remaining": [
+    "real Google Drive authorized OAuth account",
+    "physical mobile/tablet verification",
+    "complete complex-format and repeated acceptance corpus",
+    "large-file remeasurement after final optimizations deferred by user"
+  ]
+}

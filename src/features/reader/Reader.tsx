@@ -1,12 +1,195 @@
-import {useCallback,useEffect,useState} from 'preact/hooks';import {db,type ReplacementRule} from '../../storage/db';import {useLive} from '../../storage/use-live';import {openContent} from '../../content/content-service';import {navigate} from '../../app/routes';import {saveReading} from '../../storage/reading-repository';import {markOpened} from '../../storage/recent-repository';import {getImportState,cancelImport,retryImport} from '../../content/import-coordinator';import {EncodingDialog} from '../library/EncodingDialog';import {VirtualContent} from './VirtualContent';import type {ReadingAnchor} from '../../content/locators';import {anchorFor} from './reading-anchor';import {getPreferences} from '../../storage/preferences-repository';import {DEFAULT_PREFERENCES,type Preferences} from '../settings/preferences-model';import {SettingsPanel} from '../settings/SettingsPanel';import {TocPanel} from './TocPanel';import {BookmarkPanel} from './BookmarkPanel';import {SearchPanel} from './SearchPanel';import {PagedContent} from './PagedContent';import {ReaderToolbar} from './ReaderToolbar';import './reader.css';
+import {useCallback,useEffect,useRef,useState} from 'preact/hooks';
+import {db,type ReplacementRule,type ReadingState} from '../../storage/db';
+import {useLive} from '../../storage/use-live';
+import {openContent} from '../../content/content-service';
+import {refreshTxtToc} from '../../content/refresh-txt-toc';
+import {TXT_TOC_VERSION} from '../../content/normalize/toc';
+import {navigate} from '../../app/routes';
+import {saveReading} from '../../storage/reading-repository';
+import {markOpened} from '../../storage/recent-repository';
+import {getImportState,cancelImport,retryImport} from '../../content/import-coordinator';
+import {EncodingDialog} from '../library/EncodingDialog';
+import {VirtualContent} from './VirtualContent';
+import type {ReadingAnchor} from '../../content/locators';
+import {anchorFor} from './reading-anchor';
+import {getPreferences} from '../../storage/preferences-repository';
+import {DEFAULT_PREFERENCES,type Preferences} from '../settings/preferences-model';
+import {SettingsPanel} from '../settings/SettingsPanel';
+import {TocPanel} from './TocPanel';
+import {BookmarkPanel} from './BookmarkPanel';
+import {SearchPanel} from './SearchPanel';
+import {PagedContent} from './PagedContent';
+import {ReaderToolbar} from './ReaderToolbar';
+import {PageControls} from './PageControls';
+import {activeRules} from '../../storage/dictionary-repository';
+import {SelectionReplace} from './SelectionReplace';
+import {ImageViewer} from '../../components/ImageViewer';
+import {CompanionResourceDialog} from '../library/CompanionResourceDialog';
+import './reader.css';
+
 const NO_RULES:ReplacementRule[]=[];
+const PANEL_LABELS={toc:'Mục lục',search:'Tìm kiếm',bookmarks:'Dấu trang',settings:'Cài đặt'};
+
 export function Reader({documentId}:{documentId:string}){
- const content=useLive(()=>openContent(documentId),[documentId],undefined as Awaited<ReturnType<typeof openContent>>|undefined);const state=useLive(()=>db.reading.get(documentId),[documentId],undefined);const job=useLive(()=>getImportState(documentId),[documentId],undefined);const prefs=useLive(()=>getPreferences(documentId),[documentId],DEFAULT_PREFERENCES as Preferences);
- const [encoding,setEncoding]=useState(false);const [zoom,setZoom]=useState<string>();const [progress,setProgress]=useState(0);const [panel,setPanel]=useState<'toc'|'search'|'bookmarks'|'settings'|undefined>();const [jump,setJump]=useState<ReadingAnchor>();const [firstAnchor,setFirstAnchor]=useState<ReadingAnchor>();const doc=content?.document;const revision=content?.revision;const view=content?.view;const rules=NO_RULES;
- useEffect(()=>{if(revision?.state==='ready')void markOpened(documentId);},[documentId,revision?.state]);useEffect(()=>{if(state)setProgress(state.progressRatio);},[state?.progressRatio]);useEffect(()=>{if(revision&&view?.batchCount)void db.batches.get([revision.id,view.id,0]).then(batch=>{if(batch?.blocks[0])setFirstAnchor(anchorFor(batch.blocks[0],revision,view.id,0));});},[revision?.id,view?.id,view?.batchCount]);
- const onAnchor=useCallback((anchor:ReadingAnchor,ratio:number)=>{setProgress(ratio);void saveReading(documentId,anchor,ratio);},[documentId]);function go(target:ReadingAnchor){setJump({...target});setPanel(undefined);}
- function fullscreen(){if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.();}
- const paper=prefs.backgroundColor||(prefs.theme==='dark'?'#1c2522':prefs.theme==='sepia'?'#f3e7cc':'#fffdfa');const ink=prefs.textColor||(prefs.theme==='dark'?'#dfe6df':prefs.theme==='sepia'?'#58442e':'#252b27');
- const style={'--reader-width':`${prefs.contentWidth}px`,'--reader-font':prefs.fontFamily,'--reader-size':`${prefs.fontSize}px`,'--reader-line':prefs.lineHeight,'--reader-spacing':`${prefs.paragraphSpacing}em`,'--reader-align':prefs.alignment,'--reader-paper':paper,'--reader-ink':ink};
- return <div class="reader-shell" style={style}><header class="reader-header"><button class="icon-button" aria-label="Về thư viện" onClick={()=>navigate('/')}>←</button><div class="reader-title" onClick={()=>setPanel(panel?undefined:'settings')}><h2>{doc?.displayName??'Đang mở truyện…'}</h2><small>{doc?.format.toUpperCase()} {revision?.encodingProfile&&`· ${revision.encodingProfile}`}</small></div>{doc?.format==='txt'&&<button onClick={()=>setEncoding(true)}>Bảng mã</button>}<span class="muted">{Math.round(progress*100)}%</span></header><ReaderToolbar onOpen={setPanel} onFullscreen={fullscreen} hidden={prefs.toolbarAutoHide}/>{job&&!['ready','failed','cancelled'].includes(job.state)&&<div class="reader-import-progress notice">Đang nhập tài liệu · {Math.round(job.progress*100)}% <button onClick={()=>void cancelImport(job.id)}>Hủy</button></div>}{doc?.error&&<div role="alert" class="notice error">{doc.error} <button onClick={()=>void retryImport(documentId)}>Thử lại</button></div>}{revision&&view&&view.batchCount>0?(prefs.mode==='paged'?<PagedContent revision={revision} view={view} wordsPerPage={prefs.wordsPerPage} anchor={state?.anchor} jump={jump} onAnchor={onAnchor} onZoom={setZoom} rules={rules}/>:<VirtualContent revision={revision} view={view} anchor={state?.anchor} jump={jump} onAnchor={onAnchor} onZoom={setZoom}/>):<main class="reader-loading"><p>{doc?.error??'Đang chuẩn bị nội dung…'}</p></main>}{panel&&<aside class="reader-drawer" role="dialog" aria-label={panel==='toc'?'Mục lục':panel==='search'?'Tìm kiếm':panel==='bookmarks'?'Dấu trang':'Cài đặt'}><header class="drawer-head"><h2>{panel==='toc'?'Mục lục':panel==='search'?'Tìm kiếm':panel==='bookmarks'?'Dấu trang':'Cài đặt đọc'}</h2><button aria-label="Đóng bảng" onClick={()=>setPanel(undefined)}>×</button></header>{panel==='toc'&&<TocPanel entries={revision?.toc.filter(t=>t.targetAnchor.viewId===view?.id)??[]} onNavigate={go}/>} {panel==='search'&&revision&&view&&<SearchPanel revision={revision} view={view} rules={rules} onNavigate={go}/>} {panel==='bookmarks'&&<BookmarkPanel documentId={documentId} anchor={state?.anchor??firstAnchor} onNavigate={go}/>} {panel==='settings'&&<SettingsPanel documentId={documentId} onChange={()=>{if(state?.anchor)setJump({...state.anchor});}}/>}</aside>}{encoding&&doc&&<EncodingDialog doc={doc} onClose={()=>setEncoding(false)}/>} {zoom&&<div class="dialog-backdrop" onClick={()=>setZoom(undefined)}><img src={zoom} style={{maxWidth:'95vw',maxHeight:'90dvh',objectFit:'contain'}} alt="Ảnh phóng to"/></div>}</div>;
+ const checkpoint=useRef<()=>void>();
+ const [viewMode,setViewMode]=useState<'reflow'|'fixed'>();
+ const [companions,setCompanions]=useState(false);
+ const state=useLive<ReadingState|undefined|null>(()=>db.reading.get(documentId),[documentId],null);
+ const savedView=state?.anchor.viewId;
+ const selectedViewMode=viewMode??(savedView==='fixed'||savedView==='reflow'?savedView:undefined);
+ const content=useLive(()=>openContent(documentId,selectedViewMode),[documentId,selectedViewMode],undefined as Awaited<ReturnType<typeof openContent>>|undefined);
+ const job=useLive(()=>getImportState(documentId),[documentId],undefined);
+ const storedPrefs=useLive<Preferences|undefined>(()=>getPreferences(documentId),[documentId],undefined);
+ const prefs=storedPrefs??DEFAULT_PREFERENCES;
+ const [encoding,setEncoding]=useState(false);
+ const [zoom,setZoom]=useState<string>();
+ const [progress,setProgress]=useState(0);
+ const [controlsOpen,setControlsOpen]=useState(false);
+ const [panel,setPanel]=useState<keyof typeof PANEL_LABELS>();
+ const [jump,setJump]=useState<ReadingAnchor>();
+ const [firstAnchor,setFirstAnchor]=useState<ReadingAnchor>();
+ const [tocError,setTocError]=useState(false);
+ const doc=content?.document;
+ const revision=content?.revision;
+ const view=content?.view;
+ const [showOriginal,setShowOriginal]=useState(false);
+ const storedRules=useLive(()=>activeRules(documentId),[documentId],NO_RULES);
+ const rules=showOriginal?NO_RULES:storedRules;
+
+ const refreshRevisionId=panel==='toc'&&doc?.format==='txt'&&revision?.state==='ready'&&
+  (revision.tocVersion??0)<TXT_TOC_VERSION?revision.id:undefined;
+ useEffect(()=>{
+  setTocError(false);
+  if(!refreshRevisionId)return;
+  let active=true;
+  void refreshTxtToc(refreshRevisionId).catch(()=>{if(active)setTocError(true);});
+  return ()=>{active=false;};
+ },[refreshRevisionId]);
+
+ useEffect(()=>{if(revision?.state==='ready')void markOpened(documentId);},[documentId,revision?.state]);
+ useEffect(()=>{if(state)setProgress(state.progressRatio);},[state?.progressRatio]);
+ useEffect(()=>{
+  if(revision&&view?.batchCount)void db.batches.get([revision.id,view.id,0]).then(batch=>{
+   if(batch?.blocks[0])setFirstAnchor(anchorFor(batch.blocks[0],revision,view.id,0));
+  });
+ },[revision?.id,view?.id,Boolean(view?.batchCount)]);
+
+ const onAnchor=useCallback((anchor:ReadingAnchor,ratio:number,capturedAt?:number)=>{
+  setProgress(ratio);
+  void saveReading(documentId,anchor,ratio,capturedAt);
+ },[documentId]);
+
+ function go(target:ReadingAnchor){setJump({...target});setPanel(undefined);}
+ function openPanel(target:keyof typeof PANEL_LABELS){
+  if(target==='settings')checkpoint.current?.();
+  setPanel(target);
+ }
+ function toggleControls(){
+  setControlsOpen(!controlsOpen);
+  if(controlsOpen)setPanel(undefined);
+  else openPanel('settings');
+ }
+ function fullscreen(){
+  if(document.fullscreenElement)void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen?.();
+ }
+ function openDictionary(){
+  checkpoint.current?.();
+  navigate(`/dictionary?document=${documentId}`);
+ }
+
+ const paper=prefs.backgroundColor||(prefs.theme==='dark'?'#1c2522':prefs.theme==='sepia'?'#f3e7cc':'#fffdfa');
+ const ink=prefs.textColor||(prefs.theme==='dark'?'#dfe6df':prefs.theme==='sepia'?'#58442e':'#252b27');
+ const fixedPageCount=view?.mode==='fixed'?Math.min(view.pageCount??view.blockCount,view.blockCount):0;
+ const fixedPage=state?.anchor.sourceLocator.kind==='pdf'?Math.min(Math.max(0,fixedPageCount-1),state.anchor.sourceLocator.page-1):0;
+ function jumpPdf(page:number){
+  if(!revision||!view||page<0||page>=fixedPageCount)return;
+  go({
+   sourceHash:revision.sourceHash,revisionId:revision.id,viewId:view.id,blockId:`${view.id}-${page}`,
+   sourceLocator:{kind:'pdf',page:page+1},affinity:'before',positionRatio:page/Math.max(1,fixedPageCount-1),
+  });
+ }
+ const style={
+  '--reader-width':`${prefs.contentWidth}px`,'--reader-font':prefs.fontFamily,
+  '--reader-size':`${prefs.fontSize}px`,'--reader-line':prefs.lineHeight,
+  '--reader-spacing':`${prefs.paragraphSpacing}em`,'--reader-align':prefs.alignment,
+  '--reader-paper':paper,'--reader-ink':ink,
+ };
+
+ return <div class={`reader-shell${controlsOpen?' controls-open':''}`} style={style}>
+  <button class="reader-menu-toggle" aria-expanded={controlsOpen} aria-controls="reader-chrome"
+   aria-label={controlsOpen?'Ẩn điều khiển đọc':'Mở điều khiển đọc'} onClick={toggleControls}>
+   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.7" stroke-linecap="round">
+    {controlsOpen?<path d="m6 6 12 12M18 6 6 18"/>:<path d="M4 6h16M4 12h16M4 18h16"/>}
+   </svg>
+  </button>
+  <div id="reader-chrome" class="reader-chrome" hidden={!controlsOpen}>
+   {controlsOpen&&<>
+    <header class="reader-header">
+     <button class="icon-button" aria-label="Về thư viện" onClick={()=>{checkpoint.current?.();navigate('/');}}>←</button>
+     <div class="reader-title"><h2>{doc?.displayName??'Đang mở truyện…'}</h2>
+      <small>{doc?.format.toUpperCase()} {revision?.encodingProfile&&`· ${revision.encodingProfile}`}</small>
+     </div>
+     {doc?.format==='txt'&&<button onClick={()=>setEncoding(true)}>Bảng mã</button>}
+     {(doc?.format==='html'||doc?.format==='md')&&<button onClick={()=>setCompanions(true)}>Ảnh đi kèm</button>}
+     {doc?.format==='pdf'&&<button onClick={()=>setViewMode(view?.mode==='fixed'?'reflow':'fixed')}>
+      {view?.mode==='fixed'?'Đọc văn bản':'Trang PDF'}
+     </button>}
+     <span class="muted">{Math.round(progress*100)}%</span>
+    </header>
+    <ReaderToolbar onOpen={openPanel} onFullscreen={fullscreen}/>
+    {panel&&<aside class="reader-drawer" key={panel} role="dialog" aria-label={PANEL_LABELS[panel]}>
+     <header class="drawer-head"><h2>{panel==='settings'?'Cài đặt đọc':PANEL_LABELS[panel]}</h2>
+      <button aria-label="Đóng bảng" onClick={()=>setPanel(undefined)}>×</button>
+     </header>
+     {panel==='toc'&&<>
+      {refreshRevisionId&&<p class="notice" role="status">{tocError?'Chưa cập nhật được mục lục.':'Đang cập nhật mục lục…'}</p>}
+      <TocPanel anchor={state?.anchor??firstAnchor} entries={revision?.toc.filter(t=>t.targetAnchor.viewId===view?.id)??[]} onNavigate={go}/>
+     </>}
+     {panel==='search'&&revision&&view&&<SearchPanel revision={revision} view={view} rules={rules} onNavigate={target=>setJump({...target})}/>}
+     {panel==='bookmarks'&&<BookmarkPanel documentId={documentId} anchor={state?.anchor??firstAnchor} onNavigate={go}/>}
+     {panel==='settings'&&<>
+      <section class="reader-dictionary stack" aria-label="Từ điển">
+       <h3>Từ điển</h3>
+       <div class="row">
+        <button onClick={()=>setShowOriginal(value=>!value)}>{showOriginal?'Hiện bản đổi từ':'Xem bản gốc'}</button>
+        <button onClick={openDictionary}>Quản lý từ điển</button>
+       </div>
+       <label class="row">
+        <input type="checkbox" checked={doc?.globalDictionaryEnabled!==false}
+         onChange={e=>void db.documents.update(documentId,{globalDictionaryEnabled:e.currentTarget.checked})}/>
+        Dùng từ điển chung
+       </label>
+      </section>
+      <SettingsPanel documentId={documentId} fixedLayout={view?.mode==='fixed'}
+       onChange={()=>{if(state?.anchor)setJump({...state.anchor});}}/>
+     </>}
+    </aside>}
+   </>}
+  </div>
+  {job&&!['ready','failed','cancelled'].includes(job.state)&&<div class="reader-import-progress notice">
+   Đang nhập tài liệu · {Math.round(job.progress*100)}% <button onClick={()=>void cancelImport(job.id)}>Hủy</button>
+  </div>}
+  {revision?.warnings.length?<details class="notice reader-warnings">
+   <summary>{revision.warnings.length} lưu ý về tài liệu</summary>
+   {revision.warnings.slice(0,20).map(w=><p>{w}</p>)}
+  </details>:null}
+  {doc?.error&&<div role="alert" class="notice error">
+   {doc.error} <button onClick={()=>void retryImport(documentId)}>Thử lại</button>
+  </div>}
+  {revision&&view&&view.batchCount>0&&state!==null&&storedPrefs?
+   (prefs.mode==='paged'&&view.mode!=='fixed'&&revision.state==='ready'?
+    <PagedContent revision={revision} view={view} wordsPerPage={prefs.wordsPerPage} anchor={state?.anchor}
+     jump={jump} onAnchor={onAnchor} onZoom={setZoom} rules={rules} showControls={controlsOpen}/>:
+    <VirtualContent checkpoint={checkpoint} revision={revision} view={view} anchor={state?.anchor}
+     jump={jump} onAnchor={onAnchor} onZoom={setZoom} rules={rules}/>):
+   <main class="reader-loading"><p>{doc?.error??'Đang chuẩn bị nội dung…'}</p></main>}
+  {controlsOpen&&fixedPageCount>0&&<PageControls page={fixedPage} total={fixedPageCount} onPage={jumpPdf}/>}
+  {revision&&view&&<SelectionReplace key={`${revision.id}:${view.id}`} documentId={documentId}
+   revisionId={revision.id} viewId={view.id} rules={rules}/>}
+  {encoding&&doc&&<EncodingDialog doc={doc} onClose={()=>setEncoding(false)}/>}
+  {companions&&doc&&<CompanionResourceDialog doc={doc} onClose={()=>setCompanions(false)}/>}
+  {zoom&&<ImageViewer url={zoom} onClose={()=>setZoom(undefined)}/>}
+ </div>;
 }

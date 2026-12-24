@@ -1,0 +1,15 @@
+{
+  "status": "partial",
+  "chromePasses": 3,
+  "restores": 3,
+  "test": "tests/e2e/backup-restore.spec.ts",
+  "verified": [
+    "full ZIP clean offline profile preserves TXT/rules",
+    "DOCX full restores inline image order",
+    "metadata-only reattaches correct raw source and preserves images",
+    "corrupt ZIP leaves existing library readable"
+  ],
+  "remaining": [
+    "five valid restore cycles, interrupted import and conflict matrix"
+  ]
+}

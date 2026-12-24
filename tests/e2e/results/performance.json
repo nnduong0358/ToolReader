@@ -1,0 +1,65 @@
+{
+  "format": "txt",
+  "bytes": 52428800,
+  "chromeRuns": [
+    {
+      "firstContentMs": 3192,
+      "importCompleteMs": 17339,
+      "reopenMs": 576,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 131,
+      "ruleResponseMs": 159,
+      "peakMemoryIncreaseMiB": 258
+    },
+    {
+      "firstContentMs": 3307,
+      "importCompleteMs": 15495,
+      "reopenMs": 452,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 154,
+      "ruleResponseMs": 130,
+      "peakMemoryIncreaseMiB": 282
+    },
+    {
+      "firstContentMs": 3061,
+      "importCompleteMs": 14119,
+      "reopenMs": 339,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 96,
+      "ruleResponseMs": 154,
+      "peakMemoryIncreaseMiB": 257
+    },
+    {
+      "firstContentMs": 3154,
+      "importCompleteMs": 19279,
+      "reopenMs": 547,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 98,
+      "ruleResponseMs": 193,
+      "peakMemoryIncreaseMiB": 277
+    },
+    {
+      "firstContentMs": 3157,
+      "importCompleteMs": 15249,
+      "reopenMs": 769,
+      "frameP95Ms": 16.8,
+      "scrollSampleSeconds": 30,
+      "settingsResponseMs": 92,
+      "ruleResponseMs": 137,
+      "peakMemoryIncreaseMiB": 288
+    }
+  ],
+  "memoryMethod": "Linux Chrome process PSS sampled every second via CDP process IDs",
+  "targets": {
+    "firstContentMs": 5000,
+    "minimumFirstContentPasses": 4,
+    "reopenMs": 3000,
+    "frameP95Ms": 33,
+    "ruleResponseMs": 1000,
+    "peakMemoryIncreaseMiB": 1536
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "format": "pdf",
+  "bytes": 130721533,
+  "chromeRuns": [
+    {
+      "firstContentMs": 8001,
+      "importCompleteMs": 62362,
+      "reopenMs": 3356,
+      "frameP95Ms": 166.7,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 312,
+      "peakMemoryIncreaseMiB": 421
+    },
+    {
+      "firstContentMs": 8569,
+      "importCompleteMs": 55086,
+      "reopenMs": 2249,
+      "frameP95Ms": 66.7,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 195,
+      "peakMemoryIncreaseMiB": 435
+    },
+    {
+      "firstContentMs": 10072,
+      "importCompleteMs": 56212,
+      "reopenMs": 1236,
+      "frameP95Ms": 33.4,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 89,
+      "peakMemoryIncreaseMiB": 422
+    },
+    {
+      "firstContentMs": 7244,
+      "importCompleteMs": 58472,
+      "reopenMs": 1163,
+      "frameP95Ms": 33.4,
+      "scrollSampleSeconds": 3,
+      "settingsResponseMs": 84,
+      "peakMemoryIncreaseMiB": 420
+    },
+    {
+      "firstContentMs": 6714,
+      "importCompleteMs": 41831,
+      "reopenMs": 1114,
+      "frameP95Ms": 33.4,
+      "scrollSampleSeconds": 30,
+      "settingsResponseMs": 56,
+      "peakMemoryIncreaseMiB": 431
+    }
+  ],
+  "memoryMethod": "Linux Chrome process PSS sampled every second via CDP process IDs",
+  "targets": {
+    "firstContentMs": 10000,
+    "minimumFirstContentPasses": 4,
+    "reopenMs": 3000,
+    "frameP95Ms": 33,
+    "ruleResponseMs": 1000,
+    "peakMemoryIncreaseMiB": 1536
+  }
+}

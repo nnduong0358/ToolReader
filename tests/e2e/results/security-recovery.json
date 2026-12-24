@@ -1,0 +1,25 @@
+{
+  "unitContractIntegration": "passed",
+  "verified": [
+    "source hash and dedupe",
+    "abandon stage",
+    "unsafe path and active URL rejection",
+    "XML DOCTYPE rejection",
+    "archive decoded size and CRC",
+    "worker watchdog",
+    "Chrome isolated converter",
+    "offline service worker and archive roundtrip",
+    "removed linkedom/domutils dependency chain, replaced with bounded parse5 DOM bridge"
+  ],
+  "remaining": [
+    "complete malformed and quota corpus"
+  ],
+  "npmAuditRuntime": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  }
+}

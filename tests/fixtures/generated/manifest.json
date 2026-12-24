@@ -1,102 +1,32 @@
 {
-  "utf16be.txt": {
-    "sha256": "65d7abd024937f410576c46e31f5d038b906f0572d7479f7accd4809bd51ca25",
-    "size": 104,
-    "provenance": "synthetic"
-  },
-  "gb18030.txt": {
-    "sha256": "cd6bbdf256cb993c0a9614bd904979acd3238e7170d52fef3a625848062f3519",
-    "size": 85,
-    "provenance": "synthetic"
+  "alice.azw3": {
+    "sha256": "db91b58616a5bd224b622fca5778098a80a8485161a64b81c703247491057fcd",
+    "size": 255536,
+    "provenance": "Project Gutenberg, Alice’s Adventures in Wonderland, public domain, https://www.gutenberg.org/ebooks/11.kf8.images"
   },
   "big5.txt": {
     "sha256": "365194a1f8481226f2edb3ad7a3d7b8c3fe7f2c2417e65a502e8b220c9604a80",
     "size": 12,
     "provenance": "synthetic"
   },
-  "pages.pdf": {
-    "sha256": "cf7ee82aff28ce6ae04f3e5ed7414083b71f435d4e2c904d173032b565796e9c",
-    "size": 4450,
-    "provenance": "synthetic"
-  },
-  "viqr.txt": {
-    "sha256": "d40ae5ff0ffa390d40d4bfc320bfbeecd072a37db81cbe48346c68cd8e7f314b",
-    "size": 28,
-    "provenance": "synthetic"
-  },
-  "manifest.json": {
-    "sha256": "5375440a1764039321517a0020e09b35756ec7e909749fa3795c9447b04db10c",
-    "size": 2572,
-    "provenance": "synthetic"
-  },
-  "picture.png": {
-    "sha256": "ccbd8cf1395bb4b209d173b4c800f8ec90139901468d6cd0ce5e0c108d9df0fc",
-    "size": 68,
-    "provenance": "synthetic"
-  },
-  "mixed.pdf": {
-    "sha256": "27312cda7c7a4bb4981faf8abb86a09db52caf5fa29ad2e1457d392bc0d35aa9",
-    "size": 2642,
-    "provenance": "synthetic"
-  },
-  "word1.docx": {
-    "sha256": "238ecef3444b180684eb75454736dafe8ded68ac613f53c077082bb2669efde8",
-    "size": 1587,
-    "provenance": "synthetic"
-  },
-  "utf8.txt": {
-    "sha256": "8472a60d96ae9907c32aebcfa1529634fd11be31266c0c929e3e9b46e7fa5c28",
-    "size": 82,
-    "provenance": "synthetic"
-  },
-  "word2.docx": {
-    "sha256": "72545cda63501b3033dd337f1732caa1f4c5eab421b5a47278e613182490343e",
-    "size": 1587,
-    "provenance": "synthetic"
-  },
-  "text.md": {
-    "sha256": "4e2de643c5f903c76b265e90dbbb7ab9eb71528b77defc3a56131488fe99dc09",
-    "size": 65,
-    "provenance": "synthetic"
-  },
-  "utf8bom.txt": {
-    "sha256": "ab4fa0ee5ace010c2cfbfe21b874c51ccd1468eb769a94792c8f06109afbb12f",
-    "size": 85,
-    "provenance": "synthetic"
-  },
-  "text.html": {
-    "sha256": "bedc79b5edbb394697dd16851ced0a6b0a744218777a49905e69b7cf8920530b",
-    "size": 92,
-    "provenance": "synthetic"
-  },
-  "utf16le.txt": {
-    "sha256": "1009d87fd1996110755c1ebaaa115b497e8d3d563f91da6e64c0911588e68dd8",
-    "size": 104,
-    "provenance": "synthetic"
-  },
-  "cp1258.txt": {
-    "sha256": "7bd63b582abea3f5390397fdf01878911e2d7e89f36fd9abd320ed2231771793",
-    "size": 28,
-    "provenance": "synthetic"
-  },
-  "book.fb2": {
-    "sha256": "f835f93b8de50c6dc6a86a7598301602786abd2257d09eed9b5d5ec1124d6f62",
-    "size": 183,
-    "provenance": "synthetic"
+  "book-nav.epub": {
+    "size": 1510,
+    "sha256": "cecf2470d01dc57ababcc5332b3148851c13b0ab63650cdd82415496ec41acbd",
+    "provenance": "synthetic authored EPUB navigation"
   },
   "book.epub": {
     "sha256": "d12fed868a4ca2a1ec68994050037e97a1719c5f95f0d6ba325d5b024dc90790",
     "size": 1152,
     "provenance": "synthetic"
   },
-  "converted-rtf/word1.rtf": {
-    "sha256": "da2640cddce091c701b10500eab840b277ea1457b3722b9cc510a7e7bd63311a",
-    "size": 9249,
+  "book.fb2": {
+    "sha256": "e2192acb477e4a3dbd7b99ee1454ad10fc1dcdc419487afa5ce675be64c5631d",
+    "size": 394,
     "provenance": "synthetic"
   },
-  "converted-rtf/word2.rtf": {
-    "sha256": "1c036d54bb8e4eb3f16e0060c68c1c25f43b6c94aa25ec74c1714739f200fa24",
-    "size": 9249,
+  "book.mobi": {
+    "sha256": "de329819dba3ce0d175791c83385d0036ed5e209eb15a3900f2f0109b5341a2f",
+    "size": 594,
     "provenance": "synthetic"
   },
   "converted-97/word1.doc": {
@@ -118,5 +48,90 @@
     "sha256": "c7ca946b4008fd3b8013f5216b6fbde5a078b2fe91405cc864fd9a685d6b7c51",
     "size": 9756,
     "provenance": "synthetic"
+  },
+  "converted-rtf/word1.rtf": {
+    "sha256": "da2640cddce091c701b10500eab840b277ea1457b3722b9cc510a7e7bd63311a",
+    "size": 9249,
+    "provenance": "synthetic"
+  },
+  "converted-rtf/word2.rtf": {
+    "sha256": "1c036d54bb8e4eb3f16e0060c68c1c25f43b6c94aa25ec74c1714739f200fa24",
+    "size": 9249,
+    "provenance": "synthetic"
+  },
+  "cp1258.txt": {
+    "sha256": "7bd63b582abea3f5390397fdf01878911e2d7e89f36fd9abd320ed2231771793",
+    "size": 28,
+    "provenance": "synthetic"
+  },
+  "gb18030.txt": {
+    "sha256": "cd6bbdf256cb993c0a9614bd904979acd3238e7170d52fef3a625848062f3519",
+    "size": 85,
+    "provenance": "synthetic"
+  },
+  "mixed.pdf": {
+    "sha256": "27312cda7c7a4bb4981faf8abb86a09db52caf5fa29ad2e1457d392bc0d35aa9",
+    "size": 2642,
+    "provenance": "synthetic"
+  },
+  "pages.pdf": {
+    "sha256": "cf7ee82aff28ce6ae04f3e5ed7414083b71f435d4e2c904d173032b565796e9c",
+    "size": 4450,
+    "provenance": "synthetic"
+  },
+  "picture.png": {
+    "sha256": "ccbd8cf1395bb4b209d173b4c800f8ec90139901468d6cd0ce5e0c108d9df0fc",
+    "size": 68,
+    "provenance": "synthetic"
+  },
+  "text.html": {
+    "sha256": "bedc79b5edbb394697dd16851ced0a6b0a744218777a49905e69b7cf8920530b",
+    "size": 92,
+    "provenance": "synthetic"
+  },
+  "text.md": {
+    "sha256": "4e2de643c5f903c76b265e90dbbb7ab9eb71528b77defc3a56131488fe99dc09",
+    "size": 65,
+    "provenance": "synthetic"
+  },
+  "utf16be.txt": {
+    "sha256": "65d7abd024937f410576c46e31f5d038b906f0572d7479f7accd4809bd51ca25",
+    "size": 104,
+    "provenance": "synthetic"
+  },
+  "utf16le.txt": {
+    "sha256": "1009d87fd1996110755c1ebaaa115b497e8d3d563f91da6e64c0911588e68dd8",
+    "size": 104,
+    "provenance": "synthetic"
+  },
+  "utf8.txt": {
+    "sha256": "8472a60d96ae9907c32aebcfa1529634fd11be31266c0c929e3e9b46e7fa5c28",
+    "size": 82,
+    "provenance": "synthetic"
+  },
+  "utf8bom.txt": {
+    "sha256": "ab4fa0ee5ace010c2cfbfe21b874c51ccd1468eb769a94792c8f06109afbb12f",
+    "size": 85,
+    "provenance": "synthetic"
+  },
+  "viqr.txt": {
+    "sha256": "d40ae5ff0ffa390d40d4bfc320bfbeecd072a37db81cbe48346c68cd8e7f314b",
+    "size": 28,
+    "provenance": "synthetic"
+  },
+  "word1.docx": {
+    "sha256": "238ecef3444b180684eb75454736dafe8ded68ac613f53c077082bb2669efde8",
+    "size": 1587,
+    "provenance": "synthetic"
+  },
+  "word2.docx": {
+    "sha256": "72545cda63501b3033dd337f1732caa1f4c5eab421b5a47278e613182490343e",
+    "size": 1587,
+    "provenance": "synthetic"
+  },
+  "wide.png": {
+    "size": 5060,
+    "sha256": "337e1437d23a25491655a57a409608f3ab260ac05add1267b3bc8e49c825d8b5",
+    "provenance": "synthetic responsive image"
   }
 }

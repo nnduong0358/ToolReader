@@ -1,4 +1,6 @@
-export async function convertWord(file:Blob,extension:string,signal?:AbortSignal):Promise<Blob>{
+import {convertLocal} from './x2t-client';
+export async function convertWord(file:Blob,extension:string,signal?:AbortSignal):Promise<Blob>{try{return await convertLocal(file,extension,'docx',signal);}catch(error){if(signal?.aborted)throw error;return convertWriter(file,extension,signal);}}
+async function convertWriter(file:Blob,extension:string,signal?:AbortSignal):Promise<Blob>{
  if(!crossOriginIsolated)throw new Error('Bộ chuyển đổi Word cần môi trường cô lập.');
  const worker=new Worker('/engines/writer/engine-worker.js');const buffer=await file.arrayBuffer();
  return new Promise((resolve,reject)=>{let complete=false;const timer=setTimeout(()=>end(new Error('Chuyển đổi Word vượt thời gian chờ.')),120000);const abort=()=>end(new Error('Đã hủy chuyển đổi Word.'));signal?.addEventListener('abort',abort,{once:true});

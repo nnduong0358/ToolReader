@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:contract": "vitest run tests/contract",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --grep-invert @performance",
     "test:perf": "playwright test --grep @performance"
   },
   "dependencies": {
@@ -22,6 +22,7 @@
     "@zip.js/zip.js": "2.7.69",
     "chardet": "2.1.0",
     "dexie": "4.2.0",
+    "fflate": "0.8.4",
     "markdown-it": "14.3.4",
     "parse5": "8.1.1",
     "pdfjs-dist": "5.4.149",
@@ -29,8 +30,7 @@
     "saxes": "6.0.0",
     "workbox-precaching": "7.3.0",
     "workbox-routing": "7.3.0",
-    "workbox-strategies": "7.3.0",
-    "zetajs": "1.2.0"
+    "workbox-strategies": "7.3.0"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

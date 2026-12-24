@@ -1,0 +1,1 @@
+{"status":"blocked","reason":"No authorized Google OAuth web client ID and test account available in this workspace","verified":"Mocked Drive API across two independent Chrome profiles, raw source hash, normalized bundle, dictionary, offline read","test":"tests/e2e/drive-roundtrip.spec.ts"}

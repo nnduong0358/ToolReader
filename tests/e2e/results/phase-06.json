@@ -1,0 +1,26 @@
+{
+  "phase": 6,
+  "typecheck": "passed",
+  "unitTests": 28,
+  "build": "passed",
+  "chromeE2E": 7,
+  "verified": [
+    "DOCX/EPUB/HTML/MD common reader",
+    "PDF fixed page",
+    "DOC 97–2003 local conversion",
+    "standalone converter"
+  ],
+  "remaining": [
+    "second specimen each Word6/95 generation",
+    "complex vector/position fidelity corpus",
+    "large format timing"
+  ],
+  "additionalVerification": [
+    "genuine Word6.doc offline",
+    "genuine Word95.doc offline",
+    "PDF selectable text/search",
+    "DOCX heading detection",
+    "inline image zoom",
+    "HTML/MD companion image attachment"
+  ]
+}
