@@ -13,7 +13,7 @@ import {VirtualContent} from './VirtualContent';
 import type {ReadingAnchor} from '../../content/locators';
 import {anchorFor} from './reading-anchor';
 import {getPreferences} from '../../storage/preferences-repository';
-import {DEFAULT_PREFERENCES,type Preferences} from '../settings/preferences-model';
+import {DEFAULT_PREFERENCES,readerColors,type Preferences} from '../settings/preferences-model';
 import {SettingsPanel} from '../settings/SettingsPanel';
 import {TocPanel} from './TocPanel';
 import {BookmarkPanel} from './BookmarkPanel';
@@ -98,8 +98,7 @@ export function Reader({documentId}:{documentId:string}){
   navigate(`/dictionary?document=${documentId}`);
  }
 
- const paper=prefs.backgroundColor||(prefs.theme==='dark'?'#1c2522':prefs.theme==='sepia'?'#f3e7cc':'#fffdfa');
- const ink=prefs.textColor||(prefs.theme==='dark'?'#dfe6df':prefs.theme==='sepia'?'#58442e':'#252b27');
+ const {paper,ink}=readerColors(prefs);
  const fixedPageCount=view?.mode==='fixed'?Math.min(view.pageCount??view.blockCount,view.blockCount):0;
  const fixedPage=state?.anchor.sourceLocator.kind==='pdf'?Math.min(Math.max(0,fixedPageCount-1),state.anchor.sourceLocator.page-1):0;
  function jumpPdf(page:number){
@@ -110,7 +109,8 @@ export function Reader({documentId}:{documentId:string}){
   });
  }
  const style={
-  '--reader-width':`${prefs.contentWidth}px`,'--reader-font':prefs.fontFamily,
+  '--reader-width':`${prefs.contentWidth}px`,
+  '--reader-font':prefs.fontFamily===DEFAULT_PREFERENCES.fontFamily?'var(--serif)':prefs.fontFamily,
   '--reader-size':`${prefs.fontSize}px`,'--reader-line':prefs.lineHeight,
   '--reader-spacing':`${prefs.paragraphSpacing}em`,'--reader-align':prefs.alignment,
   '--reader-paper':paper,'--reader-ink':ink,

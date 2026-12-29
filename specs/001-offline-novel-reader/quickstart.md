@@ -60,7 +60,7 @@ và chuyển đổi hình phức tạp phải được kiểm chứng bằng thi
    Chọn lại encoding nếu cần. Xác minh ảnh nội tuyến đứng đúng sau/trước đoạn; mở ảnh zoom rồi đóng.
    Truyện vẫn có thể đọc tiếp khi parse đang chạy và không tạo request ngoài.
 3. Mở truyện chứa chương tiếng Việt, Anh, Hán, có từ khóa giữa câu và nhóm không có mục lục; bấm TOC,
-   chuyển chương, tìm kết quả và đánh dấu. Chỉnh font/cỡ chữ/giãn dòng/theme, chuyển mode, set 100/500/5000
+   chuyển chương, tìm kết quả và đánh dấu. Chỉnh font/cỡ chữ/giãn dòng/theme, chuyển mode, set 100/500/5000/50000
    từ/trang. Đổi width/xoay màn hình, khôi phục đúng source anchor, không mất/lặp text/ảnh.
 4. Chọn `Diệp Phàm` đổi thành `Ye Fan`; tạo rule riêng, chung, overlap, empty replacement, case options;
    xác minh ưu tiên đúng theo FR-022–023, không chain match, ảnh không đổi, các đoạn chưa mở vẫn áp dụng.

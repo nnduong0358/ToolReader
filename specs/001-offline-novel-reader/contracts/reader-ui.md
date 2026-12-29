@@ -6,7 +6,7 @@
 |---|---|---|
 | Thư viện | `/` | Nhập file/multi-file, near-recent, tiến độ, tên/nhóm/sắp xếp/lọc, cloud/offline status, dung lượng. |
 | Trang đọc | `/read/:documentId` | Mở tại anchor, thanh công cụ ẩn/hiện, chương, scroll/pagination, search, bookmark, đổi từ, ảnh zoom, PDF view. |
-| Cài đặt / từ điển | overlay hoặc `/settings` / `/dictionary` | Cấu hình chung/riêng, 100–5000 từ/trang, theme, rule CRUD, undo, import/export, reset. |
+| Cài đặt / từ điển | overlay hoặc `/settings` / `/dictionary` | Cấu hình chung/riêng, 100–50000 từ/trang, theme, rule CRUD, undo, import/export, reset. |
 | Drive | `/drive` | Connect, account, chọn sync, nhận danh sách file, tải xuống, trạng thái/chờ xác thực, conflict resolution. |
 | Sao lưu | `/backup` | Chọn metadata/full, review/confirm, tiến độ, validate/restore. |
 | Converter | `/converter/` (khi cần isolation) | Job status, progress/cancel, kết quả local và quay lại reader/library. |
@@ -20,7 +20,7 @@ route converter có entry/header riêng. Refresh trực tiếp route read phải
 |---|---|---|
 | Open/reopen | doc id | Load active revision/view và restore anchor; record recent sau thành công; state pending/importing/error/remote-only có hành động. |
 | Reader viewport | width/height, font/layout, orientation | Virtual window load theo block/batch; giữ source anchor trên cùng, ResizeObserver đo lại height; ảnh giữ tỷ lệ và không vượt vùng đọc. |
-| Reading mode | scroll hoặc page, `wordsPerPage` (default 500, min 100 max 5000) / PDF fixed | Tái tạo page index lười và giữ anchor. Controls cho trang trước/sau/jump, total khi sẵn sàng; spinner/label lúc tính. Không áp dụng số từ/trang lên PDF fixed. |
+| Reading mode | scroll hoặc page, `wordsPerPage` (default 500, min 100 max 50000) / PDF fixed | Tái tạo page index lười và giữ anchor. Controls cho trang trước/sau/jump, total khi sẵn sàng; spinner/label lúc tính. Không áp dụng số từ/trang lên PDF fixed. |
 | Navigate | TOC target, page index, bookmark, search hit | Resolve target anchor, load vùng cần, đưa vào viewport, highlight nếu thích hợp; target hỏng thông báo và giữ trang hiện tại. |
 | Change preferences | scope global/doc + patch | Validate; update preview, store patch, giữ anchor, rebuild layout/page cache nếu ảnh hưởng, đồng bộ nếu đang chọn. |
 | Save position | source anchor và progress | Debounce/throttle để tránh mỗi scroll ghi db, commit khi đổi trang, visibility/pagehide và chuyển doc khi có thể; không dựa chỉ vào unload. Đồng bộ queue pending. |

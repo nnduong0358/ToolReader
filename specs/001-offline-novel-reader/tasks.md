@@ -110,7 +110,7 @@ Các spike làm trên corpus trước khi xây adapter hoàn chỉnh. T024–T02
 
 **Goal**: Hoàn thiện v0.1 với mục lục, trang đọc responsive, phân trang theo số từ, cài đặt chung/riêng, tìm kiếm, dấu trang và phục hồi vị trí. FR-011–020.
 
-**Independent Test**: Mở truyện có/không có chương; thử mục lục, 100/500/5000 từ/trang, cỡ chữ/theme, nền chung/riêng, search, bookmark, ẩn toolbar/fullscreen/screen rotation; đóng mở lại đúng anchor. SC-006, SC-007 và phần US2 của SC-012.
+**Independent Test**: Mở truyện có/không có chương; thử mục lục, 100/500/5000/50000 từ/trang, cỡ chữ/theme, nền chung/riêng, search, bookmark, ẩn toolbar/fullscreen/screen rotation; đóng mở lại đúng anchor. SC-006, SC-007 và phần US2 của SC-012.
 
 ### Tests for User Story 2
 

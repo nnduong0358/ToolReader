@@ -1,5 +1,101 @@
 import {openReaderControls} from './support/reader';
 import {test,expect} from '@playwright/test';
+
+test('floating menu clears the scrollbar and pages hold up to 50,000 words',async({page})=>{
+ await page.goto('/');
+ await page.addStyleTag({content:'.reader-scroll::-webkit-scrollbar { width: 20px }'});
+ await page.getByLabel('Chọn tệp truyện').setInputFiles({
+  name:'long.txt',mimeType:'text/plain',
+  buffer:Buffer.from(('truyện '.repeat(100)+'\n').repeat(500)+'Cuối'),
+ });
+ const reader=page.locator('.reader-scroll');
+ await expect(reader).toContainText('truyện');
+ await expect(page.locator('.reader-import-progress')).toHaveCount(0);
+ async function checkMenu(){
+  await expect.poll(()=>reader.evaluate(el=>{
+   const button=document.querySelector('.reader-menu-toggle')!;
+   return el.scrollHeight>el.clientHeight &&
+    button.getBoundingClientRect().right+4<=el.getBoundingClientRect().left+el.clientWidth;
+  })).toBe(true);
+ }
+ await checkMenu();
+ await openReaderControls(page);
+ const limit=page.getByLabel('Số từ mỗi trang');
+ await expect(limit).toHaveAttribute('max','50000');
+ await limit.fill('50000');
+ await limit.press('Tab');
+ await page.getByRole('button',{name:'Phân trang',exact:true}).click();
+ await expect(page.getByLabel('Số trang')).toHaveAttribute('max','2');
+ await expect.poll(()=>reader.evaluate(el=>el.textContent!.split('truyện').length-1)).toBe(50000);
+ await page.reload();
+ await expect(reader).toContainText('truyện');
+ await checkMenu();
+ await openReaderControls(page);
+ await expect(limit).toHaveValue('50000');
+ await page.getByRole('button',{name:'Sau →'}).click();
+ await expect(reader).toHaveText('Cuối');
+});
+
+test('reader applies Vietnamese typography, themes and custom colors to the actual page',async({page})=>{
+ await page.goto('/');
+ const sample='ấ ầ ẩ ẫ ậ ế ề ể ễ ệ';
+ await page.getByLabel('Chọn tệp truyện').setInputFiles({
+  name:'vietnamese.txt',mimeType:'text/plain',buffer:Buffer.from(sample.normalize('NFD')+'\nRất nhiều tiếng Việt.'),
+ });
+ const paragraph=page.locator('.reading-text p').first();
+ const paper=page.locator('.reader-scroll');
+ await expect(paragraph).toHaveText(sample);
+ await expect(paragraph).toHaveCSS('font-family',/Georgia/);
+ // A detached tone mark adds horizontal space to only some forms of â and ê.
+ const widths=await paragraph.evaluate(async element=>{
+  await document.fonts.ready;
+  const range=document.createRange();
+  const text=element.firstChild!;
+  return text.textContent!.split(' ').map((_,i)=>{
+   range.setStart(text,i*2);
+   range.setEnd(text,i*2+1);
+   return range.getBoundingClientRect().width;
+  });
+ });
+ for(const group of [widths.slice(0,5),widths.slice(5)]){
+  expect(Math.max(...group)-Math.min(...group)).toBeLessThan(1);
+ }
+
+ await openReaderControls(page);
+ await page.getByRole('button',{name:'Mặc định',exact:true}).click();
+ await page.getByRole('button',{name:'Sepia'}).click();
+ await expect(paper).toHaveCSS('background-color','rgb(243, 231, 204)');
+ await expect(paragraph).toHaveCSS('color','rgb(88, 68, 46)');
+ await expect(page.getByLabel('Màu chữ')).toHaveValue('#58442e');
+ await page.getByLabel('Phông chữ').selectOption({label:'Arial'});
+ await expect(paragraph).toHaveCSS('font-family',/Arial/);
+ await page.getByLabel('Cỡ chữ').fill('26');
+ await expect(paragraph).toHaveCSS('font-size','26px');
+ await page.getByRole('button',{name:'Truyện này'}).click();
+ await page.getByLabel('Phông chữ').selectOption({label:'Sans-serif (không chân)'});
+ await expect(paragraph).toHaveCSS('font-family','sans-serif');
+ await page.getByRole('button',{name:/Tối/}).click();
+ await expect(paper).toHaveCSS('background-color','rgb(28, 37, 34)');
+ await expect(paragraph).toHaveCSS('color','rgb(223, 230, 223)');
+ await page.getByLabel('Màu nền').fill('#203040');
+ await expect(paper).toHaveCSS('background-color','rgb(32, 48, 64)');
+ await page.getByLabel('Màu chữ').fill('#abcdef');
+ await expect(paragraph).toHaveCSS('color','rgb(171, 205, 239)');
+ await page.getByRole('button',{name:'Phân trang',exact:true}).click();
+ await expect(page.getByLabel('Số trang')).toBeVisible();
+ await page.setViewportSize({width:390,height:780});
+ await page.reload();
+ await expect(paper).toHaveCSS('background-color','rgb(32, 48, 64)');
+ await expect(paragraph).toHaveCSS('color','rgb(171, 205, 239)');
+ await expect(paragraph).toHaveCSS('font-family','sans-serif');
+ await expect(paragraph).toHaveCSS('font-size','26px');
+ await openReaderControls(page);
+ await expect(page.getByLabel('Phông chữ')).toHaveValue('sans-serif');
+ await page.getByRole('button',{name:'Khôi phục mặc định'}).click();
+ await expect(paragraph).toHaveCSS('font-family',/Arial/);
+ await expect(paper).toHaveCSS('background-color','rgb(243, 231, 204)');
+});
+
 test('reader starts with hidden controls and recognizes both Vietnamese chapter orders',async({page})=>{
  await page.goto('/');
  await page.getByLabel('Chọn tệp truyện').setInputFiles({

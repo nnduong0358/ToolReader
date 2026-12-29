@@ -309,7 +309,7 @@ năng P2 và P3 vẫn thuộc phạm vi nghiệm thu tổng thể.
 - **FR-014**: Người dùng PHẢI chọn được cuộn liên tục hoặc phân trang đối với nội dung có thể dàn lại.
   Chế độ phân trang PHẢI hỗ trợ trang trước/sau, số trang hiện tại, tổng số trang khi đã tính xong và
   đi đến một trang cụ thể. Khi tổng số trang đang được tính, PHẢI hiển thị trạng thái phù hợp.
-- **FR-015**: Chế độ phân trang nội dung văn bản PHẢI có cài đặt số từ mỗi trang từ 100 đến 5.000,
+- **FR-015**: Chế độ phân trang nội dung văn bản PHẢI có cài đặt số từ mỗi trang từ 100 đến 50.000,
   mặc định 500. Số từ được tính theo các đơn vị chữ/số cách nhau bằng khoảng trắng đối với tiếng Việt
   và văn bản Latin, còn mỗi ký tự Hán liền nhau được tính là một đơn vị. Dấu câu độc lập và ảnh không
   tính là từ. Trang cuối có thể ít từ hơn. Không được cắt giữa một đơn vị từ hoặc làm mất/lặp nội dung.
@@ -449,7 +449,7 @@ trong trạng thái offline sau khi ứng dụng sẵn sàng, thực hiện 5 l�
   các dòng giữa câu và điều hướng đúng vị trí. Với 3 truyện không có chương vẫn đọc hết được.
 - **SC-007**: Trong 20 lượt kiểm thử lần lượt đổi cỡ chữ, nền, chế độ cuộn/phân trang, số từ/trang
   và quy tắc thay thế, cùng với đóng/mở lại Chrome, vị trí đọc/dấu trang và cấu hình tương ứng
-  được phục hồi đúng trong 100% lượt. Kiểm tra các mức 100, 500 và 5.000 từ/trang cho thấy không mất,
+  được phục hồi đúng trong 100% lượt. Kiểm tra các mức 100, 500, 5.000 và 50.000 từ/trang cho thấy không mất,
   lặp hay đảo thứ tự văn bản/ảnh. Phóng to rồi đóng ảnh phải quay về cùng vị trí trong 10/10 lượt.
 - **SC-008**: Với truyện có tối thiểu 1.000 lần xuất hiện cụm từ mục tiêu và bộ 10 tình huống
   quy tắc trùng, chồng lấn, tắt/xóa và phạm vi chung/riêng, toàn bộ đoạn khớp hiển thị đúng,
