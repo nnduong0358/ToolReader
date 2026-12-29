@@ -12,12 +12,12 @@ export interface ReplacementRule {id:string;dictionaryId:string;sourceText:strin
 export interface RuleUndo {id:string;dictionaryId:string;changeId:string;previousValues:ReplacementRule[];currentHeads:string[]}
 export interface LibraryGroup {id:string;name:string;createdAt:number;revisionHeads?:string[];deleted?:boolean}
 export interface LibraryMembership {groupId:string;documentId:string;present:boolean;revisionHeads?:string[]}
-export interface SyncAccount {accountKey:string;emailLabel?:string;folderId?:string;enabled:boolean;lastSuccessAt?:number;state:'offline'|'needs-auth'|'ready'|'error'}
+export interface SyncAccount {accountKey:string;emailLabel?:string;folderId?:string;enabled:boolean;lastSuccessAt?:number;lastError?:string;state:'offline'|'needs-auth'|'ready'|'error'}
 export interface SyncOperation {opId:string;accountKey:string;deviceId:string;entityKey:string;kind:'set'|'delete';parents:string[];value:unknown;createdAt:number;state:'pending'|'sent'|'received'}
 export interface SyncHead {accountKey:string;entityKey:string;headOpIds:string[]}
 export interface Transfer {id:string;accountKey:string;direction:'upload'|'download';payloadHash:string;expectedBytes:number;remoteId?:string;sessionUri?:string;offset:number;remoteRevision?:string;state:string;retryAt?:number;error?:string}
 export interface TransferChunk {transferId:string;offset:number;bytes:Blob}
-export interface DriveDocument {accountKey:string;documentId:string;remoteSourceId?:string;sourceHash:string;normalizedManifestId?:string;assetIds:string[];remoteState:string;lastVerifiedAt?:number}
+export interface DriveDocument {accountKey:string;documentId:string;remoteSourceId?:string;sourceHash:string;normalizedManifestId?:string;localRevisionId?:string;assetIds:string[];remoteState:string;lastVerifiedAt?:number}
 class ToolReaderDB extends Dexie {
   documents!:Table<DocumentRecord,string>;blobs!:Table<SourceBlob,string>;assets!:Table<Asset,string>;companions!:Table<CompanionResource,[string,string]>;revisions!:Table<ContentRevision,string>;batches!:Table<ContentBatch,[string,string,number]>;pdfText!:Table<PdfPageText,[string,string,number]>;jobs!:Table<ImportJob,string>;stages!:Table<StorageStage,string>;refs!:Table<BlobReference,[string,string,string,string]>;
   reading!:Table<ReadingState,string>;recent!:Table<RecentEntry,string>;preferences!:Table<ReadingPreferences,string>;bookmarks!:Table<Bookmark,string>;dictionaries!:Table<Dictionary,string>;rules!:Table<ReplacementRule,string>;undo!:Table<RuleUndo,string>;groups!:Table<LibraryGroup,string>;memberships!:Table<LibraryMembership,[string,string]>;accounts!:Table<SyncAccount,string>;ops!:Table<SyncOperation,string>;heads!:Table<SyncHead,[string,string]>;transfers!:Table<Transfer,string>;transferChunks!:Table<TransferChunk,[string,number]>;driveDocs!:Table<DriveDocument,[string,string]>;meta!:Table<{key:string;value:unknown},string>;

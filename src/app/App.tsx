@@ -19,7 +19,15 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, { 
 }
 export function App() {
   const { page,documentId } = useRoute();
-  useEffect(()=>{let stop:(()=>void)|undefined;let disposed=false;const start=()=>{if(stop)return;void import('../sync/foreground-sync').then(module=>{if(!disposed&&!stop)stop=module.startForegroundSync();});};window.addEventListener('toolreader-drive-connected',start);return()=>{disposed=true;stop?.();window.removeEventListener('toolreader-drive-connected',start);};},[]);
+  useEffect(()=>{let stop:(()=>void)|undefined;let disposed=false;const start=()=>{if(stop)return;void import('../sync/foreground-sync').then(module=>{if(!disposed&&!stop)stop=module.startForegroundSync();});};window.addEventListener('toolreader-drive-connected',start);
+  void import('../sync/auth').then(async auth=>{
+   if(disposed)return;
+   const account=await auth.restoreDrive();
+   if(!account||disposed||!navigator.onLine)return;
+   const {syncLibrary}=await import('../sync/foreground-sync');
+   await syncLibrary(account).catch(()=>{}); // Errors are shown on the Drive page.
+  });
+  return()=>{disposed=true;stop?.();window.removeEventListener('toolreader-drive-connected',start);};},[]);
   if(page==='reader'&&documentId)return <ErrorBoundary><Reader key={documentId} documentId={documentId}/></ErrorBoundary>;
   return <ErrorBoundary><div class="app-shell"><aside class="sidebar"><a class="brand" href="/" onClick={e => { e.preventDefault(); navigate('/'); }}><img src="/icons/icon.svg" width="36" height="36" alt=""/><span>ToolReader</span></a><nav>{[['/', 'Thư viện'], ['/dictionary', 'Từ điển'], ['/settings', 'Cài đặt'], ['/drive', 'Google Drive'], ['/backup', 'Sao lưu']].map(([path, label]) => <a href={path} class={page === (path === '/' ? 'library' : path.slice(1)) ? 'active' : ''} onClick={e => { e.preventDefault(); navigate(path); }}>{label}</a>)}</nav></aside><main class="main-panel">{page==='library'?<LibraryPage/>:page==='settings'?<><header class="page-header"><h1>Cài đặt đọc</h1></header><div class="card" style={{maxWidth:560}}><SettingsPanel globalOnly/></div></>:page==='dictionary'?<DictionaryPage documentId={new URLSearchParams(location.search).get('document')??undefined}/>:page==='drive'?<Suspense fallback={<p>Đang mở Google Drive…</p>}><DrivePage/></Suspense>:<Suspense fallback={<p>Đang mở sao lưu…</p>}><BackupPage/></Suspense>}</main></div></ErrorBoundary>;
 }

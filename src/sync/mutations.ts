@@ -2,7 +2,7 @@ import {db,type SyncOperation,type ReadingPreferences,type ReadingState,type Boo
 const fields=['fontFamily','fontSize','lineHeight','paragraphSpacing','contentWidth','alignment','textColor','backgroundColor','theme','mode','wordsPerPage','toolbarAutoHide'] as const;
 const baselineKey=(account:string)=>`sync-baseline:${account}`;
 async function deviceId(){const old=await db.meta.get('deviceId');if(typeof old?.value==='string')return old.value;const id=crypto.randomUUID();await db.meta.put({key:'deviceId',value:id});return id;}
-async function scopedIds(account:string){return new Set((await db.driveDocs.where('accountKey').equals(account).toArray()).map(d=>d.documentId));}
+async function scopedIds(account:string){return new Set((await db.driveDocs.where('accountKey').equals(account).toArray()).filter(d=>d.remoteState==='ready').map(d=>d.documentId));}
 async function currentValues(account:string,personal:boolean){const ids=await scopedIds(account);const baseline=(await db.meta.get(baselineKey(account)))?.value as Record<string,string>|undefined;const result:Record<string,unknown>={};for(const doc of await db.documents.toArray())if(ids.has(doc.id)&&doc.syncEnabled&&(doc.localState!=='remote-only'||baseline?.[`document:${doc.id}:displayName`]!==undefined)){result[`document:${doc.id}:displayName`]=doc.displayName;result[`document:${doc.id}:globalDictionaryEnabled`]=doc.globalDictionaryEnabled;result[`document:${doc.id}:groupIds`]=doc.groupIds;}
  for(const state of await db.reading.toArray())if(ids.has(state.documentId))result[`reading:${state.documentId}`]={...state,revisionHeads:undefined};
  for(const item of await db.recent.toArray())if(ids.has(item.documentId))result[`recent:${item.documentId}`]={...item,revisionHeads:undefined};

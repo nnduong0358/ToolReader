@@ -9,6 +9,7 @@
 - Sau authorization, Drive `about.get(fields=user(permissionId,emailAddress,displayName))` xác định account,
   partition outbox/remote IDs. Token hết hạn/401 → needs-auth, giữ queue và yêu cầu người dùng reconnect;
   ứng dụng local vẫn đọc được. Không tự chuyển queue tài khoản A sang B khi đổi tài khoản.
+- Reload cùng tab khôi phục token còn hạn từ phiên đã mã hóa trong sessionStorage. Khóa bọc cục bộ không xuất được lưu trong IndexedDB.
 - `Disconnect` dừng/suspend transfer cho account, bỏ token memory, có thể revoke khi người dùng muốn.
   File và normalized data đã tải local không bị xóa. Nếu offline/Drive quota hoặc auth failed, show trạng thái.
 
@@ -16,10 +17,12 @@
 
 | Payload | Drive storage | Identity / content |
 |---|---|---|
-| Raw documents | Folder ToolReader nhìn thấy trong My Drive (`drive.file`) | MIME/filename gốc, byte chính xác; appProperties `toolReaderKind=source`, `documentId`, `payloadHash`, `schemaVersion`. |
-| Companion assets | Folder ToolReader assets (`drive.file`) | Ảnh gốc/raw companion theo hash, MIME; nếu đã nằm trong raw source có thể chia sẻ logical reference và portable rendition riêng. |
-| Portable normalized payload | Folder ToolReader normalized (`drive.file`) | Content batch/manifest/assets theo hash và schema, file binary/JSON không convert sang Docs. Manifest có reference source/pages. |
-| Operation journal và sync index | `appDataFolder` (`drive.appdata`) | Immutable op/batch và document publish record, không credentials. Key op ID và payload hash, version; tên/appProperties để paginated discover. |
+| Raw documents | Folder ToolReader trong My Drive | Tên ngẫu nhiên .bin. Loại vault-source. Tên gốc, hash gốc và metadata được mã hóa trong thuộc tính riêng. |
+| Portable normalized payload | Cùng thư mục | Loại vault-bundle, bao gồm manifest, nội dung và các ảnh. |
+| Operation journal | appDataFolder | Loại vault-ops. Tiếp tục đọc nhật ký cũ để tương thích. |
+| Khóa | appDataFolder | Khóa AES-256 ngẫu nhiên. Mỗi tệp chỉ đến ID khóa của chính nó. |
+
+AES-GCM dùng IV 96 bit ngẫu nhiên cho từng phần 4 MiB và cho metadata. Dữ liệu xác thực ràng buộc tài khoản, loại, khóa, ID đối tượng và vị trí từng phần. Bản cũ chỉ chuyển vào Thùng rác sau khi tải lại, giải mã, kiểm tra hash và nhận xác nhận.
 
 Định dạng normalized bundle xem [data-model](../data-model.md). Publish document manifest/op sau tất cả
 payloads có ID/hash đã xác nhận. Nếu upload dở, manifest mới chưa visible ready; máy khác dùng manifest cũ
