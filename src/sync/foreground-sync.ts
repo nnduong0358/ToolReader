@@ -76,8 +76,9 @@ export function startForegroundSync(){
  }
  let previous:string|undefined,debounce:number|undefined;
  const subscription=liveQuery(async()=>{
-  const ready=await db.documents.where('localState').equals('ready').toArray();
-  return JSON.stringify(ready.map(d=>[d.id,d.activeRevisionId]));
+  const docs=await db.documents.toArray();
+  return JSON.stringify(docs.filter(d=>d.localState==='ready'||d.markedRead!==undefined)
+   .map(d=>[d.id,d.activeRevisionId,d.markedRead]));
  }).subscribe(next=>{
   if(previous!==undefined&&previous!==next){
    clearTimeout(debounce);

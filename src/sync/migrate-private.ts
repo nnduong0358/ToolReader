@@ -47,6 +47,18 @@ export async function migrateDocuments(account:string,folder:()=>Promise<string>
   const id=file.appProperties?.legacyId;
   if(id&&(!replacements.has(id)||verified.get(id)?.newId===file.id))replacements.set(id,file);
  }
+ // Search indexing can lag behind an upload when the page reloads.
+ for(const old of originals){
+  const prior=verified.get(old.id);
+  if(!prior||replacements.get(old.id)?.id===prior.newId)continue;
+  signal?.throwIfAborted();
+  const remote=await getRemote(account,prior.newId);
+  if(!remote||remote.trashed)continue;
+  const copy=await privateInfo(account,remote);
+  if(copy.appProperties?.legacyId!==old.id)continue;
+  replacements.set(old.id,copy);
+  (copy.appProperties.toolReaderKind==='source'?sources:bundles).push(copy);
+ }
  function matchingCopy(old:RemoteFile){
   const copy=replacements.get(old.id);
   const p=copy?.appProperties,original=old.appProperties;
@@ -90,33 +102,45 @@ export async function migrateDocuments(account:string,folder:()=>Promise<string>
  oldBundles.sort((a,b)=>String(a.modifiedTime).localeCompare(String(b.modifiedTime)));
  // Finish every source and revision belonging to a story before counting it.
  const books=new Map<string,RemoteFile[]>();
- let needsEncryption=false;
+ const toEncrypt=new Set<string>();
+ const allBooks=new Set<string>();
  for(const file of [...oldSources,...oldBundles]){
+  const id=file.appProperties?.documentId??file.id;
+  allBooks.add(id);
   const copy=matchingCopy(file);
   const prior=verified.get(file.id);
   if(copy&&prior&&prior.newId===copy.id&&prior.hash===file.appProperties?.payloadHash&&
-     prior.version===file.version&&(!prior.copyVersion||prior.copyVersion===copy.version)&&
+     (file.sha256Checksum?file.sha256Checksum===prior.hash:prior.version===file.version)&&
+     (copy.sha256Checksum&&prior.cipherHash?copy.sha256Checksum===prior.cipherHash:
+      !prior.copyVersion||prior.copyVersion===copy.version)&&
      (!prior.cipherHash||prior.cipherHash===copy.appProperties?.cipherHash)){
    migrated.set(file.id,copy.id);
    next.push(pairFor(file,copy));
    continue;
   }
-  if(!copy)needsEncryption=true;
-  const id=file.appProperties?.documentId??file.id;
+  if(!copy)toEncrypt.add(id);
   if(!books.has(id))books.set(id,[]);
   books.get(id)!.push(file);
  }
- if(books.size)progress.batch(needsEncryption?'Mã hóa truyện cũ trên Drive':'Xác minh bản mã hóa trên Drive',books.size);
- for(const group of books.values()){
-  try{
-   for(const file of group){
-    if(file.appProperties?.toolReaderKind==='source')await protect(file,'source',sources);
-    else await protect(file,'bundle',bundles);
+ // Separate verification of existing copies from encryption of missing ones.
+ for(const encrypt of [true,false]){
+  const total=encrypt?toEncrypt.size:books.size-toEncrypt.size;
+  if(!total)continue;
+  progress.batch(encrypt?'Mã hóa truyện cũ trên Drive':'Xác minh bản mã hóa trên Drive',
+   total,'truyện',allBooks.size-books.size);
+  for(const id of allBooks){
+   const group=books.get(id);
+   if(!group||toEncrypt.has(id)!==encrypt)continue;
+   try{
+    for(const file of group){
+     if(file.appProperties?.toolReaderKind==='source')await protect(file,'source',sources);
+     else await protect(file,'bundle',bundles);
+    }
+    progress.complete();
+   }catch(e){
+    if(!signal?.aborted)progress.complete(false);
+    throw e;
    }
-   progress.complete();
-  }catch(e){
-   if(!signal?.aborted)progress.complete(false);
-   throw e;
   }
  }
  if(books.size||checkpoints.some(Boolean)||JSON.stringify(next)!==JSON.stringify(saved)){

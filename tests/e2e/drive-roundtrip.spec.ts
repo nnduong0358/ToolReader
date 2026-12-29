@@ -3,9 +3,10 @@ import {test,expect,type BrowserContext,type Route} from '@playwright/test';impo
 interface MockFile {trashed?:boolean;id:string;name:string;mimeType?:string;parents?:string[];appProperties?:Record<string,string>;bytes?:Buffer;size?:string;sha256Checksum?:string;modifiedTime?:string}
 for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers raw bytes, normalized content and dictionary across two profiles`,async({browser,page})=>{
  test.setTimeout(90000);const files=new Map<string,MockFile>();const sessions=new Map<string,MockFile>();let next=0,expired=false;
+ let hiddenCopy:string|undefined,holdSecond:Promise<void>|undefined;
  let holdSource:Promise<void>|undefined;
  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,OPTIONS','access-control-expose-headers':'Location,Range'};
- async function mount(context:BrowserContext){await context.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test-account-token',expires_in:3600,scope:opts.scope})})}}};`}));await context.route('https://www.googleapis.com/**',async route=>{const req=route.request(),url=new URL(req.url()),method=req.method(),p=url.pathname;const reply=(data:unknown,status=200,extra:Record<string,string>={})=>route.fulfill({status,headers:{...headers,...extra},contentType:'application/json',body:JSON.stringify(data)});if(method==='OPTIONS'){await route.fulfill({status:204,headers});return;}if(expired)return reply({error:{message:'Phiên đã hết hạn'}},401);if(p.endsWith('/about'))return reply({user:{permissionId:'acct',emailAddress:'reader@example.test'}});if(p.endsWith('/generateIds'))return reply({ids:[`f${++next}`]});if(method==='GET'&&p.endsWith('/files')){let result=[...files.values()].filter(f=>!f.trashed);const q=url.searchParams.get('q')??'';const space=url.searchParams.get('spaces');result=result.filter(f=>space==='appDataFolder'?f.parents?.includes('appDataFolder'):!f.parents?.includes('appDataFolder'));for(const match of q.matchAll(/key='([^']+)' and value='([^']+)'/g))result=result.filter(f=>f.appProperties?.[match[1]]===match[2]);if(q.includes('mimeType ='))result=result.filter(f=>f.mimeType==='application/vnd.google-apps.folder');return reply({files:result.map(({bytes,...f})=>f)});}
+ async function mount(context:BrowserContext){await context.route('https://accounts.google.com/gsi/client',route=>route.fulfill({contentType:'application/javascript',body:`window.google={accounts:{oauth2:{initTokenClient:opts=>({requestAccessToken:()=>opts.callback({access_token:'test-account-token',expires_in:3600,scope:opts.scope})})}}};`}));await context.route('https://www.googleapis.com/**',async route=>{const req=route.request(),url=new URL(req.url()),method=req.method(),p=url.pathname;const reply=(data:unknown,status=200,extra:Record<string,string>={})=>route.fulfill({status,headers:{...headers,...extra},contentType:'application/json',body:JSON.stringify(data)});if(method==='OPTIONS'){await route.fulfill({status:204,headers});return;}if(expired)return reply({error:{message:'Phiên đã hết hạn'}},401);if(p.endsWith('/about'))return reply({user:{permissionId:'acct',emailAddress:'reader@example.test'}});if(p.endsWith('/generateIds'))return reply({ids:[`f${++next}`]});if(method==='GET'&&p.endsWith('/files')){let result=[...files.values()].filter(f=>!f.trashed&&f.id!==hiddenCopy);const q=url.searchParams.get('q')??'';const space=url.searchParams.get('spaces');result=result.filter(f=>space==='appDataFolder'?f.parents?.includes('appDataFolder'):!f.parents?.includes('appDataFolder'));for(const match of q.matchAll(/key='([^']+)' and value='([^']+)'/g))result=result.filter(f=>f.appProperties?.[match[1]]===match[2]);if(q.includes('mimeType ='))result=result.filter(f=>f.mimeType==='application/vnd.google-apps.folder');return reply({files:result.map(({bytes,...f})=>f)});}
  if(method==='POST'&&p.startsWith('/upload/')){uploads++;const meta=req.postDataJSON() as MockFile;if(files.has(meta.id))return reply({},409);const session=`https://www.googleapis.com/upload/drive/v3/files?session=${meta.id}`;sessions.set(meta.id,meta);return reply({},200,{location:session});}
  if(method==='PUT'&&url.searchParams.has('session')){const id=url.searchParams.get('session')!,meta=sessions.get(id);if(!meta)return reply({},404);const bytes=req.postDataBuffer()??Buffer.alloc(0);const range=req.headers()['content-range']??'';if(range.startsWith('bytes */'))return reply({},308);const previous=meta.bytes??Buffer.alloc(0);meta.bytes=Buffer.concat([previous,bytes]);const total=Number(range.split('/').at(-1));if(meta.bytes.length<total)return reply({},308,{range:`bytes=0-${meta.bytes.length-1}`});meta.size=String(meta.bytes.length);meta.sha256Checksum=createHash('sha256').update(meta.bytes).digest('hex');meta.modifiedTime=new Date().toISOString();files.set(id,meta);return reply({id});}
  if(method==='POST'&&p.endsWith('/files')){const meta=req.postDataJSON() as MockFile;files.set(meta.id,meta);return reply({id:meta.id});}
@@ -16,7 +17,7 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
  }
  if(method==='GET'&&p.includes('/files/')){const id=p.split('/').at(-1)!,file=files.get(id);if(!file)return reply({},404);if(url.searchParams.get('alt')==='media'){reads.set(id,(reads.get(id)??0)+1);
  if(id==='old-bundle'&&failBundle){failBundle=false;return reply({},400);}
- if(!file.parents?.includes('appDataFolder'))mediaReads++;if(id==='old-source')await holdSource;await route.fulfill({status:200,headers,contentType:'application/octet-stream',body:file.bytes??Buffer.alloc(0)});return;}const {bytes,...metadata}=file;return reply(metadata);}
+ if(!file.parents?.includes('appDataFolder'))mediaReads++;if(id==='old-source')await holdSource;if(id==='second-source')await holdSecond;await route.fulfill({status:200,headers,contentType:'application/octet-stream',body:file.bytes??Buffer.alloc(0)});return;}const {bytes,...metadata}=file;return reply(metadata);}
  return reply({error:{message:`Unhandled mock ${method} ${p}`}},400);});}
  let mediaReads=0,uploads=0,failBundle=true;
  const reads=new Map<string,number>();
@@ -55,6 +56,18 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
  await expect(page.getByText(synced)).toBeVisible();
  expect(contents('bundle')).toHaveLength(1);
 
+ if(format==='docx'){
+  await page.getByRole('link',{name:'Thư viện'}).click();
+  await page.getByRole('button',{name:'Đánh dấu đã đọc'}).click();
+  await expect(page.locator('.book-open,.recent-item')).toHaveCount(0);
+  await page.getByRole('link',{name:'Google Drive'}).click();
+  await page.getByRole('button',{name:'Đồng bộ ngay'}).click();
+  await expect(page.getByText(synced)).toBeVisible();
+  expect(contents('bundle')).toHaveLength(1);
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:'Đã đọc (1)'})).toBeVisible();
+  await expect(page.locator('.book-open,.recent-item')).toHaveCount(0);
+ }
  const other=await browser.newContext();
  try{
   await mount(other);
@@ -67,6 +80,13 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
   // Opening a Drive-only book after reloading must not require a second login.
   if(format==='txt')await second.reload();
   await second.getByRole('link',{name:'Thư viện'}).click();
+  if(format==='docx'){
+   await second.getByRole('button',{name:'Đã đọc (1)'}).click();
+   await expect(second.locator('.book-open')).toContainText('drive-story');
+   await second.getByRole('button',{name:'Đưa về danh sách chính'}).click();
+   await expect(second.locator('.book-open')).toHaveCount(0);
+   await second.getByRole('button',{name:'Danh sách chính (1)'}).click();
+  }
   await second.locator('.book-open').click();
 
   await expect(second.getByText(changedText,{exact:true})).toBeVisible({timeout:15000});
@@ -112,13 +132,21 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
  };
  let release!:()=>void;
  holdSource=new Promise<void>(resolve=>release=resolve);
+ let resume!:()=>void;
+ holdSecond=new Promise<void>(resolve=>resume=resolve);
  seed('old-source','Tên riêng tư.txt','source',legacyBytes);
  seed('old-bundle','old.zip','bundle',Buffer.from('legacy bundle'));
+ const otherBytes=Buffer.from('other');
+ seed('second-source','Other.txt','source',otherBytes);
+ seed('second-bundle','other.zip','bundle',Buffer.from('other bundle'));
+ for(const id of ['second-source','second-bundle']){
+  Object.assign(files.get(id)!.appProperties!,{documentId:'other-doc',sourceId:'second-source',sourceHash:hash(otherBytes)});
+ }
  await page.getByRole('link',{name:'Google Drive'}).click();
  await page.getByRole('button',{name:'Đồng bộ ngay'}).click();
  try{
   await expect(progress).toContainText('Đang tải bản cũ');
-  await expect(progress).toContainText('Đã xử lý 0/1 truyện');
+  await expect(progress).toContainText('Đã xử lý 0/2 truyện');
   await expect(progress).toContainText('0 / 4,19 MB');
   await expect(progress).not.toContainText('Tên riêng tư');
  }finally{release();}
@@ -127,12 +155,25 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
  const count=reads.get(verifiedSource);
  expect(count).toBeGreaterThan(0);
  await page.getByRole('button',{name:'Đồng bộ ngay'}).click();
+ // Reload mid-batch while Drive search temporarily omits the first completed source.
+ await expect(progress).toContainText('Thành công 1');
+ await expect(progress).toContainText('Đã xử lý 1/2 truyện');
+ hiddenCopy=verifiedSource;
+ const firstBundle=contents('bundle').at(-1)!.id;
+ const bundleReads=reads.get(firstBundle);
+ try{
+  await page.reload();
+  await expect(progress).toContainText('Đã bỏ qua 1 truyện');
+  await expect(progress).toContainText('Đã xử lý 0/1 truyện');
+  await expect(progress).toContainText('Còn lại 1 truyện');
+ }finally{hiddenCopy=undefined;resume();}
  const cleanup=page.getByRole('button',{name:'Chuyển bản cũ vào Thùng rác'});
  await expect(cleanup).toBeVisible();
+ expect(reads.get(firstBundle)).toBe(bundleReads);
  expect(reads.get(verifiedSource)).toBe(count);
  await expect(progress).toContainText('Đã xử lý 1/1 truyện');
- expect(contents('source')).toHaveLength(2);
- expect(contents('bundle')).toHaveLength(2);
+ expect(contents('source')).toHaveLength(3);
+ expect(contents('bundle')).toHaveLength(3);
  const baseline={mediaReads,uploads};
  await page.getByRole('button',{name:'Đồng bộ ngay'}).click();
  await expect(progress).toHaveCount(0);
@@ -142,7 +183,7 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
  page.once('dialog',dialog=>dialog.dismiss());
  await cleanup.click();
  expect(files.get('old-source')?.trashed).toBeFalsy();
- const copy=contents('source').at(-1)!;
+ const copy=files.get(verifiedSource)!;
  const before=copy.bytes!;
  copy.bytes=Buffer.from(before);
  copy.bytes[copy.bytes.length-1]^=1;
@@ -159,7 +200,7 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
  await expect(cleanup).toHaveCount(0);
  expect(files.get('old-source')?.trashed).toBe(true);
  expect(files.get('old-bundle')?.trashed).toBe(true);
- expect(contents('source')).toHaveLength(2);
+ expect(contents('source')).toHaveLength(3);
  await page.getByRole('button',{name:'Đồng bộ ngay'}).click();
  await expect(page.getByText(synced)).toBeVisible();
  await expect(page.getByText('Tên riêng tư',{exact:true})).toBeVisible();

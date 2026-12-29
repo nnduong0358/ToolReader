@@ -17,10 +17,12 @@ export function ProgressPanel({status}:{status:ProgressStatus}){
    {total>0&&<strong>{percent}%</strong>}
   </div>
   {total>0?<div class="stack">
+   {!!status.skipped&&<span>Đã bỏ qua {status.skipped} truyện đã xác minh trước đó.</span>}
    <progress aria-label="Đã xử lý" value={processed} max={total} style={{width:'100%',accentColor:'var(--accent)'}}/>
    <div class="row" aria-live="polite">
     <strong>Đã xử lý {processed}/{total} {unit}</strong>
     <span>Thành công {done}</span>
+    <span>Còn lại {total-processed} {unit}</span>
     <span style={{color:failed?'var(--danger)':undefined}}>Thất bại {failed}</span>
    </div>
   </div>:active&&<progress aria-label="Đang đồng bộ" style={{width:'100%',accentColor:'var(--accent)'}}/>}

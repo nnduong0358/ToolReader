@@ -2,7 +2,7 @@
 // tab so navigating away from the Drive page does not lose the current step.
 export type FileProgress=(step:string,offset?:number,size?:number)=>void;
 export interface ProgressStatus {
- title:string; unit:'truyện'|'tệp'; total:number; done:number; failed:number;
+ skipped?:number; title:string; unit:'truyện'|'tệp'; total:number; done:number; failed:number;
  step:string; offset?:number; size?:number; active:boolean;
 }
 const states=new Map<string,ProgressStatus>();
@@ -23,8 +23,8 @@ export class DriveProgress {
   for(const notify of listeners)notify();
  }
  step:FileProgress=(step,offset,size)=>this.update({step,offset,size});
- batch(title:string,total:number,unit:ProgressStatus['unit']='truyện'){
-  if(total)this.update({title,total,unit,done:0,failed:0,step:'Đang chuẩn bị…'});
+ batch(title:string,total:number,unit:ProgressStatus['unit']='truyện',skipped=0){
+  if(total)this.update({title,total,skipped,unit,done:0,failed:0,step:'Đang chuẩn bị…'});
  }
  complete(ok=true){
   if(ok)this.update({done:this.status.done+1,step:'Đã xử lý'});
