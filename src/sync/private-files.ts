@@ -39,13 +39,14 @@ async function readKey(account:string,id:string,refresh=false):Promise<Key>{
  return {id,key};
 }
 
-function writeKey(account:string){
+function writeKey(account:string,signal?:AbortSignal){
  return locked('drive-vault-key:'+account,async()=>{
+  signal?.throwIfAborted();
   const cached=writers.get(account);
   if(cached)return cached;
   const existing=await listKind(account,keyKind,'appDataFolder');
   const file=existing[0]??await uploadVerified(account,new Blob([crypto.getRandomValues(new Uint8Array(32))]),
-   crypto.randomUUID()+'.bin',keyKind,{},'appDataFolder');
+   crypto.randomUUID()+'.bin',keyKind,{},'appDataFolder',signal);
   // Read back the hidden key before publishing anything encrypted with it.
   const key=await readKey(account,file.id);
   writers.set(account,key);
@@ -71,7 +72,7 @@ export async function uploadPrivate(account:string,blob:Blob,name:string,kind:Ki
  signal?.throwIfAborted();
  const label=kind==='source'?'tệp gốc':'gói nội dung';
  report?.('Đang mã hóa '+label,0,blob.size);
- const {id,key}=await writeKey(account);
+ const {id,key}=await writeKey(account,signal);
  const fileId=crypto.randomUUID();
  const type='vault-'+kind;
  const context=JSON.stringify([account,type,id,fileId]);
@@ -83,7 +84,7 @@ export async function uploadPrivate(account:string,blob:Blob,name:string,kind:Ki
  const metadata:Record<string,string>={kid:id,object:fileId,parts:String(parts.length)};
  parts.forEach((part,i)=>metadata['p'+i]=part);
  const chunks:BlobPart[]=[];
- for(let offset=0;offset<blob.size;offset+=chunkSize){
+ for(let offset=0;offset<Math.max(1,blob.size);offset+=chunkSize){
   signal?.throwIfAborted();
   const bytes=await blob.slice(offset,offset+chunkSize).arrayBuffer();
   chunks.push(await seal(key,bytes,context+':'+blob.size+':'+offset));
@@ -106,7 +107,10 @@ export async function privateInfo(account:string,file:RemoteFile,refresh=false):
  const bytes=atob(Array.from({length:count},(_,i)=>p['p'+i]).join(''));
  const clear=await open(key,Uint8Array.from(bytes,c=>c.charCodeAt(0)),context);
  const header:Header=JSON.parse(new TextDecoder().decode(clear));
- if(!Number.isSafeInteger(header.size)||header.size<0||Number(file.size)!==header.size+28*Math.ceil(header.size/chunkSize))
+ const size=Number(file.size);
+ const expectedSize=header.size+28*Math.max(1,Math.ceil(header.size/chunkSize));
+ if(!Number.isSafeInteger(header.size)||header.size<0||
+    (size!==expectedSize&&!(header.size===0&&size===0)))
   throw Error('Kích thước bản mã hóa không khớp.');
  return {...file,name:header.name,size:String(header.size),appProperties:{
   ...header.properties,toolReaderKind:p.toolReaderKind.slice(6),payloadHash:header.hash,
@@ -138,11 +142,12 @@ export async function downloadPrivate(account:string,file:RemoteFile,signal?:Abo
  report?.('Đang xác thực nội dung…');
  const chunks:BlobPart[]=[];
  const size=Number(file.size);
- for(let offset=0,index=0;offset<size;offset+=chunkSize,index++){
+ const chunkCount=Math.ceil(cipher.size/(chunkSize+28));
+ for(let index=0;index<chunkCount;index++){
   signal?.throwIfAborted();
   const start=index*(chunkSize+28);
   const slice=await cipher.slice(start,start+chunkSize+28).arrayBuffer();
-  chunks.push(await open(key,new Uint8Array(slice),p.context+':'+size+':'+offset));
+  chunks.push(await open(key,new Uint8Array(slice),p.context+':'+size+':'+index*chunkSize));
  }
  const clear=new Blob(chunks);
  if(await hashBlob(clear)!==p.payloadHash)throw Error('Nội dung giải mã không khớp tệp gốc.');

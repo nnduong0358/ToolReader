@@ -1,3 +1,4 @@
+import {checkDriveNetwork} from './network-policy';
 import {accessToken,markNeedsAuth} from './auth';
 export const DRIVE='https://www.googleapis.com/drive/v3';export const UPLOAD='https://www.googleapis.com/upload/drive/v3';
 export interface RemoteFile {id:string;name:string;size?:string;trashed?:boolean;mimeType?:string;sha256Checksum?:string;version?:string;modifiedTime?:string;appProperties?:Record<string,string>}
@@ -7,6 +8,7 @@ function waitForRetry(delay:number,signal?:AbortSignal){return new Promise<void>
 export async function driveFetch(account:string,url:string,init:RequestInit={},okStatuses:number[]=[]){
  const headers=new Headers(init.headers);const method=(init.method??'GET').toUpperCase();let response:Response;
  for(let attempt=0;;attempt++){
+  checkDriveNetwork(init.signal);
   headers.set('Authorization',`Bearer ${accessToken(account)}`);
   response=await fetch(url,{...init,headers});
   // GET requests, including byte ranges, are safe to retry. Resumable writes
@@ -20,5 +22,5 @@ export async function driveFetch(account:string,url:string,init:RequestInit={},o
 }
 export async function listFiles(account:string,query:string,space='drive'):Promise<RemoteFile[]>{const all:RemoteFile[]=[];let token:string|undefined;do{const params=new URLSearchParams({q:query,spaces:space,fields:`nextPageToken,incompleteSearch,files(${fileFields})`,pageSize:'1000'});if(token)params.set('pageToken',token);const json=await(await driveFetch(account,`${DRIVE}/files?${params}`)).json();if(json.incompleteSearch)throw Error('Drive chưa trả đủ danh sách tệp. Vui lòng thử lại.');all.push(...(json.files??[]));token=json.nextPageToken;}while(token);return all;}
 export function property(key:string,value:string){const escape=(s:string)=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");return `appProperties has { key='${escape(key)}' and value='${escape(value)}' }`;}
-export async function getRemote(account:string,id:string){const response=await driveFetch(account,`${DRIVE}/files/${encodeURIComponent(id)}?fields=${fileFields}`,{},[404]);return response.status===404?undefined:await response.json() as RemoteFile;}
+export async function getRemote(account:string,id:string,signal?:AbortSignal){const response=await driveFetch(account,`${DRIVE}/files/${encodeURIComponent(id)}?fields=${fileFields}`,{signal},[404]);return response.status===404?undefined:await response.json() as RemoteFile;}
 export async function generateId(account:string,space='drive'){const result=await(await driveFetch(account,`${DRIVE}/files/generateIds?count=1&space=${space}`)).json();if(!result.ids?.[0])throw Error('Drive không tạo được ID tệp.');return result.ids[0] as string;}

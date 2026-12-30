@@ -1,35 +1,47 @@
-import {DriveProgress,type FileProgress} from './progress';
+import type {DriveProgress,FileProgress} from './progress';
+import {getBlob,hashBlob} from '../storage/blob-store';
 import {db} from '../storage/db';
-import {locked} from '../storage/locks';
 import {DRIVE,driveFetch,getRemote,type RemoteFile} from './drive-client';
 import {downloadPrivate,listKind,listPrivate,privateInfo,uploadPrivate} from './private-files';
 
 type Pair={oldId:string;newId:string;hash:string;version?:string;copyVersion?:string;cipherHash?:string};
 const checkpointKey=(account:string,id:string)=>'drive-verified:'+account+':'+id;
 const pendingKey=(account:string)=>'drive-unprotected:'+account;
-export async function pendingCleanup(account:string){
+const version=(file:RemoteFile)=>file.version??file.modifiedTime;
+async function pendingCleanup(account:string){
  return ((await db.meta.get(pendingKey(account)))?.value??[]) as Pair[];
 }
 
-async function verify(account:string,pair:Pair,signal?:AbortSignal,report?:FileProgress){
- report?.('Đang kiểm tra bản mã hóa…');
- const original=await getRemote(account,pair.oldId);
- const copy=await getRemote(account,pair.newId);
- if(!original||original.trashed||original.version!==pair.version||original.appProperties?.payloadHash!==pair.hash||
-    (original.sha256Checksum&&original.sha256Checksum!==pair.hash)||!copy||copy.trashed)
+async function currentCopy(account:string,pair:Pair){
+ const [original,copy]=await Promise.all([getRemote(account,pair.oldId),getRemote(account,pair.newId)]);
+ if(!original||!copy||copy.trashed||version(original)!==pair.version||original.appProperties?.payloadHash!==pair.hash||
+    (original.sha256Checksum&&original.sha256Checksum!==pair.hash)||version(copy)!==pair.copyVersion||
+    !pair.cipherHash||copy.appProperties?.toolReaderKind!=='vault-'+original.appProperties?.toolReaderKind||
+    copy.appProperties?.payloadHash!==pair.cipherHash||
+    (copy.sha256Checksum&&copy.sha256Checksum!==pair.cipherHash))
   throw Error('Tệp Drive đã thay đổi. Hãy đồng bộ lại trước khi dọn bản cũ.');
+ return {original,copy};
+}
+
+async function verify(account:string,pair:Pair,expected:RemoteFile,signal?:AbortSignal,report?:FileProgress){
+ report?.('Đang kiểm tra bản mã hóa…');
+ const {original,copy}=await currentCopy(account,pair);
+ if(original.trashed)throw Error('Bản cũ đã thay đổi. Hãy đồng bộ lại.');
  const info=await privateInfo(account,copy,true);
  const p=info.appProperties;
  if(!p?.cipherHash||p.legacyId!==pair.oldId||p.payloadHash!==pair.hash||
-    p.documentId!==original.appProperties.documentId||p.toolReaderKind!==original.appProperties.toolReaderKind)
+    p.documentId!==original.appProperties?.documentId||p.toolReaderKind!==original.appProperties?.toolReaderKind||
+    p.sourceHash!==original.appProperties?.sourceHash||p.sourceId!==expected.appProperties?.sourceId)
   throw Error('Bản mã hóa không khớp bản cũ.');
  await downloadPrivate(account,info,signal,report);
 }
 
-export async function migrateDocuments(account:string,folder:()=>Promise<string>,progress:DriveProgress,signal?:AbortSignal){
+export async function migrateDocuments(account:string,folder:()=>Promise<string>,progress:DriveProgress,signal:AbortSignal,allow:()=>boolean,enabled:boolean){
  const [sources,bundles,oldSources,oldBundles]=await Promise.all([
   listPrivate(account,'source'),listPrivate(account,'bundle'),listKind(account,'source'),listKind(account,'bundle')
  ]);
+ if(!oldSources.length&&!oldBundles.length)return {sources,bundles,originalsToTrash:[],deferred:false};
+ if(!enabled)return {sources:[...sources,...oldSources],bundles:[...bundles,...oldBundles],originalsToTrash:[],deferred:false};
  const saved=await pendingCleanup(account);
  const verified=new Map(saved.map(pair=>[pair.oldId,pair]));
  const originals=[...oldSources,...oldBundles];
@@ -59,46 +71,66 @@ export async function migrateDocuments(account:string,folder:()=>Promise<string>
   replacements.set(old.id,copy);
   (copy.appProperties.toolReaderKind==='source'?sources:bundles).push(copy);
  }
+ const migrated=new Map<string,RemoteFile>();
+ for(const file of sources){
+  const id=file.appProperties?.legacyId;
+  if(id&&replacements.get(id)?.id===file.id)migrated.set(id,file);
+ }
+ function sourceFor(bundle:RemoteFile){
+  const p=bundle.appProperties;
+  if(!p?.sourceId||!p.sourceHash||!p.documentId)return;
+  const source=migrated.get(p.sourceId);
+  if(source?.appProperties?.documentId===p.documentId&&source.appProperties.payloadHash===p.sourceHash)
+   return source;
+ }
  function matchingCopy(old:RemoteFile){
   const copy=replacements.get(old.id);
   const p=copy?.appProperties,original=old.appProperties;
+  const expectedSource=original?.toolReaderKind==='bundle'?sourceFor(old):undefined;
   if(p&&original&&p.payloadHash===original.payloadHash&&p.documentId===original.documentId&&
-     p.toolReaderKind===original.toolReaderKind&&p.sourceHash===original.sourceHash)return copy;
+     p.toolReaderKind===original.toolReaderKind&&p.sourceHash===original.sourceHash&&
+     (p.toolReaderKind!=='bundle'||expectedSource&&p.sourceId===expectedSource.id))return copy;
  }
  function pairFor(old:RemoteFile,copy:RemoteFile):Pair{
-  return {oldId:old.id,newId:copy.id,hash:old.appProperties!.payloadHash,version:old.version,
-   copyVersion:copy.version,cipherHash:copy.appProperties!.cipherHash};
+  return {oldId:old.id,newId:copy.id,hash:old.appProperties!.payloadHash,version:version(old),
+   copyVersion:version(copy),cipherHash:copy.appProperties!.cipherHash};
  }
  const next:Pair[]=[];
- const migrated=new Map<string,string>();
  let parent:string|undefined;
  async function protect(old:RemoteFile,kind:'source'|'bundle',copies:RemoteFile[]){
   signal?.throwIfAborted();
   const p=old.appProperties;
   if(!p?.documentId||!p.sourceHash||!p.payloadHash||p.toolReaderKind!==kind)
    throw Error('Không xác định được bản cũ của ToolReader. Đã giữ nguyên tệp.');
+  if(kind==='source'&&p.sourceHash!==p.payloadHash)throw Error('Tệp nguồn cũ của ToolReader không khớp.');
   let copy=matchingCopy(old);
   if(!copy){
    const properties:Record<string,string>={documentId:p.documentId,sourceHash:p.sourceHash,legacyId:old.id};
    if(kind==='bundle'){
-    const source=migrated.get(p.sourceId);
+    const source=sourceFor(old);
     if(!source)throw Error('Bản cũ thiếu tệp nguồn. Chưa chuyển bản cũ vào Thùng rác.');
-    properties.sourceId=source;
-    properties.revisionId=p.revisionId;
+    properties.sourceId=source.id;
+    if(p.revisionId)properties.revisionId=p.revisionId;
+    if(p.format)properties.format=p.format;
    }
-   const bytes=await downloadPrivate(account,old,signal,progress.step);
+   let local:Blob|undefined;
+   // A matching Drive checksum lets us skip fetching the plaintext source.
+   if(kind==='source'&&old.sha256Checksum===p.payloadHash){
+    const candidate=await getBlob(p.payloadHash).catch(()=>undefined);
+    if(candidate?.size===Number(old.size)&&await hashBlob(candidate)===p.payloadHash)local=candidate;
+   }
+   const bytes=local??await downloadPrivate(account,old,signal,progress.step);
    parent??=await folder();
    copy=await uploadPrivate(account,bytes,old.name,kind,properties,parent,signal,progress.step);
    copies.push(copy);
   }
-  migrated.set(old.id,copy.id);
   const pair=pairFor(old,copy);
-  await verify(account,pair,signal,progress.step);
+  await verify(account,pair,copy,signal,progress.step);
+  if(kind==='source')migrated.set(old.id,copy);
   await db.meta.put({key:checkpointKey(account,old.id),value:pair});
   next.push(pair);
  }
- // Sources first, then revisions from oldest to newest. Never modify the originals here.
- for(const file of sources)if(file.appProperties?.legacyId)migrated.set(file.appProperties.legacyId,file.id);
+ // Sources first, then revisions from oldest to newest.
  oldBundles.sort((a,b)=>String(a.modifiedTime).localeCompare(String(b.modifiedTime)));
  // Finish every source and revision belonging to a story before counting it.
  const books=new Map<string,RemoteFile[]>();
@@ -110,17 +142,18 @@ export async function migrateDocuments(account:string,folder:()=>Promise<string>
   const copy=matchingCopy(file);
   const prior=verified.get(file.id);
   if(copy&&prior&&prior.newId===copy.id&&prior.hash===file.appProperties?.payloadHash&&
-     (file.sha256Checksum?file.sha256Checksum===prior.hash:prior.version===file.version)&&
-     (copy.sha256Checksum&&prior.cipherHash?copy.sha256Checksum===prior.cipherHash:
-      !prior.copyVersion||prior.copyVersion===copy.version)&&
-     (!prior.cipherHash||prior.cipherHash===copy.appProperties?.cipherHash)){
-   migrated.set(file.id,copy.id);
+     prior.version===version(file)&&(!file.sha256Checksum||file.sha256Checksum===prior.hash)&&
+     prior.copyVersion===version(copy)&&prior.cipherHash&&prior.cipherHash===copy.appProperties?.cipherHash&&
+     (!copy.sha256Checksum||copy.sha256Checksum===prior.cipherHash)){
    next.push(pairFor(file,copy));
    continue;
   }
   if(!copy)toEncrypt.add(id);
   if(!books.has(id))books.set(id,[]);
   books.get(id)!.push(file);
+ }
+ if(books.size&&!allow()){
+  return {sources:[...sources,...oldSources],bundles:[...bundles,...oldBundles],originalsToTrash:[],deferred:true};
  }
  // Separate verification of existing copies from encryption of missing ones.
  for(const encrypt of [true,false]){
@@ -149,7 +182,10 @@ export async function migrateDocuments(account:string,folder:()=>Promise<string>
    await db.meta.bulkDelete(checkpointKeys);
   });
  }
- return {sources,bundles};
+ const bundleIds=new Set(oldBundles.map(file=>file.id));
+ // An interrupted cleanup must leave the source of any remaining plaintext bundle available.
+ next.sort((a,b)=>Number(bundleIds.has(b.oldId))-Number(bundleIds.has(a.oldId)));
+ return {sources,bundles,originalsToTrash:next,deferred:false};
 }
 
 export async function forgetTrashed(account:string,files:RemoteFile[]){
@@ -159,31 +195,32 @@ export async function forgetTrashed(account:string,files:RemoteFile[]){
  await db.meta.bulkDelete(files.map(file=>checkpointKey(account,file.id)));
 }
 
-export function cleanupOriginals(account:string,confirmed:Pair[]){
- return locked(`drive-library:${account}`,async()=>{
-  // Re-read the keys and authenticate every byte before touching any original.
-  const progress=new DriveProgress(account);
-  try{
-   progress.batch('Kiểm tra trước khi dọn bản cũ',confirmed.length,'tệp');
-   for(const pair of confirmed){
-    await verify(account,pair,undefined,progress.step);
-    progress.complete();
-   }
-   progress.batch('Dọn bản cũ',confirmed.length,'tệp');
-   for(const pair of confirmed){
-    progress.step('Đang chuyển vào Thùng rác…');
-    await driveFetch(account,`${DRIVE}/files/${encodeURIComponent(pair.oldId)}?fields=id,trashed`,{
-     method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})
-    });
-    const remaining=(await pendingCleanup(account)).filter(item=>item.oldId!==pair.oldId);
-    await db.meta.put({key:pendingKey(account),value:remaining});
-    progress.complete();
-   }
-   progress.finish('Đã hoàn tất');
-  }catch(e){
-   progress.complete(false);
-   progress.finish('Đã dừng do lỗi');
-   throw e;
+export async function cleanupOriginals(account:string,pairs:Pair[],progress:DriveProgress,signal?:AbortSignal){
+ if(!pairs.length)return;
+ progress.batch('Chuyển tệp truyện chưa mã hóa vào Thùng rác',pairs.length,'tệp');
+ try{
+  // Recheck all verified copies before removing any originals.
+  progress.step('Đang kiểm tra các bản mã hóa…');
+  const originals:RemoteFile[]=[];
+  for(const pair of pairs){
+   signal?.throwIfAborted();
+   originals.push((await currentCopy(account,pair)).original);
   }
- });
+  for(const original of originals){
+   signal?.throwIfAborted();
+   progress.step('Đang chuyển vào Thùng rác…');
+   if(!original.trashed){
+    const response=await driveFetch(account,`${DRIVE}/files/${encodeURIComponent(original.id)}?fields=id,trashed`,{
+     method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true}),signal
+    });
+    const file=await response.json();
+    if(file.id!==original.id||file.trashed!==true)throw Error('Drive chưa xác nhận đã chuyển bản cũ vào Thùng rác.');
+   }
+   await forgetTrashed(account,[original]);
+   progress.complete();
+  }
+ }catch(e){
+  if(!signal?.aborted)progress.complete(false);
+  throw e;
+ }
 }

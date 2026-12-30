@@ -35,3 +35,7 @@
 .library-shelves{margin-bottom:16px}
 .library-shelves button{flex:0 1 auto}
 .book-card .book-read-toggle{align-self:end;border:0;border-radius:0;border-top:1px solid var(--border);color:var(--accent);font-size:14px;font-weight:600;padding:10px 6px}
+.document-shelf-label{justify-self:start;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:650;line-height:1.4}
+.document-shelf-read{color:#195338;background:#dceddf}
+.document-shelf-archived{color:#3c3980;background:#e8e5fc}
+.document-shelf-dropped{color:#8a2826;background:#f9e2dd}

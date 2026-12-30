@@ -1,0 +1,14 @@
+ToolReader Portable
+
+Extract the entire ZIP and open the ToolReader folder.
+Windows x64 or ARM64: double-click Start-Windows.cmd.
+macOS Intel or Apple Silicon: open Start-macOS.command.
+Linux x64 or ARM64: run ./Start-Linux.sh in a terminal.
+
+Keep the launcher window open while using ToolReader.
+Open http://localhost:4173 manually if the browser does not open.
+Press Ctrl+C in the launcher window to stop.
+
+Local books and settings belong to the browser profile and localhost port.
+This ZIP contains the application. Use ToolReader's Backup page to move books
+and reading data to another machine.

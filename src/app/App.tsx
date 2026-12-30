@@ -25,7 +25,7 @@ export function App() {
    const account=await auth.restoreDrive();
    if(!account||disposed||!navigator.onLine)return;
    const {syncLibrary}=await import('../sync/foreground-sync');
-   await syncLibrary(account).catch(()=>{}); // Errors are shown on the Drive page.
+   await syncLibrary(account,undefined,'background').catch(()=>{}); // Errors are shown on the Drive page.
   });
   return()=>{disposed=true;stop?.();window.removeEventListener('toolreader-drive-connected',start);};},[]);
   if(page==='reader'&&documentId)return <ErrorBoundary><Reader key={documentId} documentId={documentId}/></ErrorBoundary>;

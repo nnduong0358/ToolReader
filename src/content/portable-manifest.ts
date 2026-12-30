@@ -1,10 +1,11 @@
+import {isDocumentShelf} from '../storage/document-model';
 import {ZipWriter,BlobWriter,BlobReader,TextReader} from '@zip.js/zip.js';
 import {db} from '../storage/db';import {createStage,stageRef,abandonStage} from '../storage/staging';import {locked} from '../storage/locks';import {getBlob,hashBlob,putBlob} from '../storage/blob-store';import type {DocumentRecord,CompanionResource,Asset,SourceBlob} from '../storage/document-model';import type {ContentBatch,ContentRevision,PdfPageText} from './revision';import {validateBlock,isHash} from './model';import {Archive} from './adapters/archive-reader';
 export interface Payload {path:string;hash:string;byteLength:number;mime:string}
 export interface PortableManifest {schemaVersion:1;document:DocumentRecord;revision:ContentRevision;batches:Payload[];assets:Payload[];pdfText:Payload;companions:CompanionResource[];source?:Payload;manifestHash:string}
 const jsonBlob=(value:unknown)=>new Blob([JSON.stringify(value)],{type:'application/json'});
 async function payload(path:string,blob:Blob):Promise<Payload>{return {path,hash:await hashBlob(blob),byteLength:blob.size,mime:blob.type};}
-export async function createPortableDocument(documentId:string,includeSource=false,expectedRevisionId?:string):Promise<Blob>{return locked(`document:${documentId}`,async()=>{
+export async function createPortableDocument(documentId:string,includeSource=false,expectedRevisionId?:string,options?:{storiesOnly?:boolean}):Promise<Blob>{return locked(`document:${documentId}`,async()=>{
  const doc=await db.documents.get(documentId);if(!doc?.activeRevisionId||doc.localState!=='ready')throw Error('Tài liệu chưa sẵn sàng để xuất.');if(expectedRevisionId&&doc.activeRevisionId!==expectedRevisionId)throw Error('Nội dung truyện vừa thay đổi. Hãy thử đồng bộ lại.');const revision=await db.revisions.get(doc.activeRevisionId);if(!revision||revision.state!=='ready')throw Error('Thiếu nội dung chuẩn hóa.');
  const archive=new ZipWriter(new BlobWriter('application/zip'));const batches:Payload[]=[],assets:Payload[]=[];
  const companions=await db.companions.where('documentId').equals(doc.id).toArray();const hashes=new Set([...revision.assetHashes,...(revision.derivedRepresentationHashes??[]),...companions.map(c=>c.hash)]);
@@ -13,7 +14,9 @@ export async function createPortableDocument(documentId:string,includeSource=fal
   for(const hash of hashes){if(hash===doc.sourceHash)continue;const blob=await getBlob(hash);const entry={path:`assets/${hash}`,hash,byteLength:blob.size,mime:blob.type};assets.push(entry);await archive.add(entry.path,new BlobReader(blob),{level:0,useWebWorkers:false});}
   const text=jsonBlob(await db.pdfText.where('revisionId').equals(revision.id).toArray());const pdfText=await payload('content/pdf-text.json',text);await archive.add(pdfText.path,new BlobReader(text),{useWebWorkers:false});
   let source:Payload|undefined;if(includeSource){const blob=await getBlob(doc.sourceHash);source={path:`files/${doc.sourceHash}`,hash:doc.sourceHash,byteLength:blob.size,mime:blob.type};await archive.add(source.path,new BlobReader(blob),{level:0,useWebWorkers:false});}
-  const base={schemaVersion:1 as const,document:{...doc,error:undefined,pendingRevisionId:undefined},revision,batches,assets,pdfText,companions,source};const manifest:PortableManifest={...base,manifestHash:await hashBlob(jsonBlob(base))};await archive.add('manifest.json',new TextReader(JSON.stringify(manifest)),{useWebWorkers:false});return await archive.close();
+  const document={...doc,error:undefined,pendingRevisionId:undefined};
+  if(options?.storiesOnly)Object.assign(document,{groupIds:[],globalDictionaryEnabled:true,lastOpenedAt:0});
+  const base={schemaVersion:1 as const,document,revision,batches,assets,pdfText,companions,source};const manifest:PortableManifest={...base,manifestHash:await hashBlob(jsonBlob(base))};await archive.add('manifest.json',new TextReader(JSON.stringify(manifest)),{useWebWorkers:false});return await archive.close();
  }catch(error){await archive.close().catch(()=>{});throw error;}
 });}
 export interface PreparedDocument {manifest:PortableManifest;batches:ContentBatch[];pdfText:PdfPageText[];records:SourceBlob[];stageId:string}
@@ -22,7 +25,7 @@ export async function preparePortableDocument(bundle:Blob,externalSource?:Blob):
  const archive=await new Archive(bundle).open();const records:SourceBlob[]=[];const stage=await createStage(`portable:${crypto.randomUUID()}`);try{
   const manifest=JSON.parse(await archive.text('manifest.json')) as PortableManifest;const {manifestHash,...base}=manifest;
   if(manifest.schemaVersion!==1||!isHash(manifestHash)||await hashBlob(jsonBlob(base))!==manifestHash)throw Error('Manifest sai schema hoặc hash.');
-  const {document:doc,revision}=manifest;if(!doc||!revision||typeof doc.id!=='string'||!isHash(doc.sourceHash)||revision.documentId!==doc.id||revision.sourceHash!==doc.sourceHash||doc.activeRevisionId!==revision.id||revision.schemaVersion!==1||revision.state!=='ready'||!Array.isArray(revision.views)||!Array.isArray(manifest.batches)||!Array.isArray(manifest.assets)||!Array.isArray(manifest.companions))throw Error('Quan hệ tài liệu không hợp lệ.');
+  const {document:doc,revision}=manifest;if(!doc||!revision||typeof doc.id!=='string'||!isHash(doc.sourceHash)||(doc.shelf!==undefined&&!isDocumentShelf(doc.shelf))||revision.documentId!==doc.id||revision.sourceHash!==doc.sourceHash||doc.activeRevisionId!==revision.id||revision.schemaVersion!==1||revision.state!=='ready'||!Array.isArray(revision.views)||!Array.isArray(manifest.batches)||!Array.isArray(manifest.assets)||!Array.isArray(manifest.companions))throw Error('Quan hệ tài liệu không hợp lệ.');
   const viewIds=new Set<string>();for(const view of revision.views){if(typeof view.id!=='string'||viewIds.has(view.id)||view.revisionId!==revision.id||!['reflow','fixed'].includes(view.mode)||!Number.isSafeInteger(view.batchCount)||view.batchCount<0||!Number.isSafeInteger(view.blockCount)||view.blockCount<0)throw Error('Chế độ đọc không hợp lệ.');viewIds.add(view.id);}
   if(!Array.isArray(revision.assetHashes)||!Array.isArray(revision.toc))throw Error('Manifest nội dung không hợp lệ.');
   const paths=new Set<string>();const read=async(entry:Payload)=>{checkPayload(entry);if(paths.has(entry.path))throw Error('Payload bị trùng.');paths.add(entry.path);const blob=await archive.blob(entry.path,entry.mime);if(blob.size!==entry.byteLength||await hashBlob(blob)!==entry.hash)throw Error(`Payload hỏng: ${entry.path}`);return blob;};
