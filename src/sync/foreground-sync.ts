@@ -1,5 +1,5 @@
+import {isMobileDevice} from './device-mode';
 import {networkKind,watchNetworkChange,withDriveNetwork} from './network-policy';
-import {storiesOnly} from './device-mode';
 import {DriveProgress,currentProgress} from './progress';
 import {liveQuery} from 'dexie';
 import {currentAccount} from './auth';
@@ -7,10 +7,6 @@ import {syncJournal} from './journal';
 import {db} from '../storage/db';
 import {locked} from '../storage/locks';
 import {discoverDocuments,folderFor,uploadDocument} from './document-sync';
-
-export async function syncPersonal(){
- return (await db.meta.get('sync-personal'))?.value!==false;
-}
 
 export function syncLibrary(account:string,external?:AbortSignal,mode:'manual'|'background'='manual'){
  return locked(`drive-library:${account}`,()=>withDriveNetwork(mode,external,async({signal,allow})=>{
@@ -22,8 +18,7 @@ export function syncLibrary(account:string,external?:AbortSignal,mode:'manual'|'
   const progress=new DriveProgress(account);
   progress.step('Đang kiểm tra thư viện trên Drive…');
   try{
-   const onlyStories=await storiesOnly();
-   const discovery=await discoverDocuments(account,progress,signal,()=>allow('transfer'),!onlyStories);
+   const discovery=await discoverDocuments(account,progress,signal,()=>allow('transfer'),!isMobileDevice());
    const {issues,uploadedSources}=discovery;
    const docs=await db.documents.where('localState').equals('ready').toArray();
    const rows=await db.driveDocs.where('accountKey').equals(account).toArray();
@@ -42,7 +37,7 @@ export function syncLibrary(account:string,external?:AbortSignal,mode:'manual'|'
     progress.step('Đang chuẩn bị tải lên…');
     try{
      folder??=await folderFor(account);
-     await uploadDocument(account,doc.id,folder,signal,progress.step,uploadedSources,onlyStories);
+     await uploadDocument(account,doc.id,folder,signal,progress.step,uploadedSources);
      progress.complete();
     }
     catch(e){
@@ -53,8 +48,8 @@ export function syncLibrary(account:string,external?:AbortSignal,mode:'manual'|'
     }
    }
    checkSession();
-   progress.step(onlyStories?'Đang đồng bộ thông tin truyện…':'Đang đồng bộ dữ liệu đọc…');
-   const syncedJournal=await syncJournal(account,await syncPersonal(),onlyStories,signal,allow);
+   progress.step('Đang đồng bộ dữ liệu đọc…');
+   const syncedJournal=await syncJournal(account,true,signal,allow);
    if(issues.length)throw Error(issues.slice(0,3).join(' · '));
    const complete=!discovery.deferred&&canUpload&&syncedJournal;
    await db.accounts.update(account,{...(complete?{lastSuccessAt:Date.now()}:{}),state:'ready',lastError:undefined});

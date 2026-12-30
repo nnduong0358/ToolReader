@@ -1,12 +1,17 @@
 import {db,type SyncOperation,type ReadingPreferences,type ReadingState,type Bookmark,type ReplacementRule,type RecentEntry,type LibraryGroup} from '../storage/db';import {canonical,mergeHeads,isConflict} from './revision-merge';import {replaceDocumentGroups,removeGroup} from '../storage/groups-repository';
 import {isDocumentShelf} from '../storage/document-model';
-import {isStoryEntity} from './device-mode';
+import {isMobileDevice} from './device-mode';
 import {locked} from '../storage/locks';
 const fields=['fontFamily','fontSize','lineHeight','paragraphSpacing','contentWidth','alignment','textColor','backgroundColor','theme','mode','wordsPerPage','toolbarAutoHide'] as const;
+const preferenceKind=(mobile:boolean)=>mobile?'mobile-preferences':'preferences';
+function matchesDevice(key:string,mobile:boolean){
+ const [kind]=key.split(':');
+ return kind!=='preferences'&&kind!=='mobile-preferences'||kind===preferenceKind(mobile);
+}
 const baselineKey=(account:string)=>`sync-baseline:${account}`;
 async function deviceId(){const old=await db.meta.get('deviceId');if(typeof old?.value==='string')return old.value;const id=crypto.randomUUID();await db.meta.put({key:'deviceId',value:id});return id;}
 async function scopedIds(account:string){return new Set((await db.driveDocs.where('accountKey').equals(account).toArray()).filter(d=>d.remoteState==='ready').map(d=>d.documentId));}
-async function currentValues(account:string,personal:boolean,onlyStories:boolean){const ids=await scopedIds(account);const baseline=(await db.meta.get(baselineKey(account)))?.value as Record<string,string>|undefined;const result:Record<string,unknown>={};
+async function currentValues(account:string,personal:boolean,mobile:boolean){const ids=await scopedIds(account);const baseline=(await db.meta.get(baselineKey(account)))?.value as Record<string,string>|undefined;const result:Record<string,unknown>={};
  for(const doc of await db.documents.toArray()){
   if(!ids.has(doc.id)||!doc.syncEnabled)continue;
   const prefix='document:'+doc.id+':';
@@ -15,38 +20,35 @@ async function currentValues(account:string,personal:boolean,onlyStories:boolean
   if(typeof doc.markedRead==='boolean')result[prefix+'markedRead']=doc.markedRead;
   if(doc.localState==='remote-only'&&baseline?.[prefix+'displayName']===undefined)continue;
   result[prefix+'displayName']=doc.displayName;
-  if(onlyStories)continue;
   result[prefix+'globalDictionaryEnabled']=doc.globalDictionaryEnabled;
   result[prefix+'groupIds']=doc.groupIds;
  }
- if(onlyStories)return result;
  for(const state of await db.reading.toArray())if(ids.has(state.documentId))result[`reading:${state.documentId}`]={...state,revisionHeads:undefined};
  for(const item of await db.recent.toArray())if(ids.has(item.documentId))result[`recent:${item.documentId}`]={...item,revisionHeads:undefined};
  for(const item of await db.bookmarks.toArray())if(ids.has(item.documentId))result[`bookmark:${item.id}`]={...item,revisionHeads:undefined};
- for(const prefs of await db.preferences.toArray())if(prefs.id==='global'?personal:ids.has(prefs.id))for(const name of fields)if(prefs[name]!==undefined)result[`preferences:${prefs.id}:${name}`]=prefs[name];
+ for(const prefs of await db.preferences.toArray())if(prefs.id==='global'?personal:ids.has(prefs.id))for(const name of fields)if(prefs[name]!==undefined)result[`${preferenceKind(mobile)}:${prefs.id}:${name}`]=prefs[name];
  for(const rule of await db.rules.toArray())if(rule.dictionaryId==='global'?personal:ids.has(rule.dictionaryId.slice(9)))result[`rule:${rule.id}`]={...rule,revisionHeads:undefined};
  if(personal)for(const group of await db.groups.toArray())result[`group:${group.id}`]={...group,revisionHeads:undefined};
  return result;}
 async function knownHeads(account:string,key:string){return (await db.heads.get([account,key]))?.headOpIds??[];}
-export async function captureLocalChanges(account:string,personal:boolean,onlyStories=false){
- const values=await currentValues(account,personal,onlyStories);
+export async function captureLocalChanges(account:string,personal:boolean,mobile=isMobileDevice()){
+ const values=await currentValues(account,personal,mobile);
  const baseline=(await db.meta.get(baselineKey(account)))?.value as Record<string,string>|undefined??{};
- if(!Object.keys(values).length&&onlyStories)return;
  const device=await deviceId();
  // A removed override is a synchronized field deletion. Only capture it for a
  // document that remains in the local library, or enabled personal settings.
- if(!onlyStories){
+ {
   const ids=await scopedIds(account);
   const documents=new Set((await db.documents.toArray()).filter(doc=>doc.syncEnabled).map(doc=>doc.id));
   for(const key of Object.keys(baseline)){
    const [kind,id]=key.split(':');
-   if(kind==='preferences'&&baseline[key]!=='null'&&!Object.hasOwn(values,key)&&(id==='global'?personal:ids.has(id)&&documents.has(id)))values[key]=null;
+   if(kind===preferenceKind(mobile)&&baseline[key]!=='null'&&!Object.hasOwn(values,key)&&(id==='global'?personal:ids.has(id)&&documents.has(id)))values[key]=null;
   }
  }
  await db.transaction('rw',[db.ops,db.heads,db.meta],async()=>{
   for(const [key,value] of Object.entries(values)){
    const serialized=canonical(value);if(baseline[key]===serialized)continue;
-   const op:SyncOperation={opId:crypto.randomUUID(),accountKey:account,deviceId:device,entityKey:key,kind:value===null&&key.startsWith('preferences:')?'delete':'set',parents:await knownHeads(account,key),value,createdAt:Date.now(),state:'pending'};
+   const op:SyncOperation={opId:crypto.randomUUID(),accountKey:account,deviceId:device,entityKey:key,kind:value===null&&key.startsWith(preferenceKind(mobile)+':')?'delete':'set',parents:await knownHeads(account,key),value,createdAt:Date.now(),state:'pending'};
    await db.ops.put(op);await db.heads.put({accountKey:account,entityKey:key,headOpIds:[op.opId]});baseline[key]=serialized;
   }
   await db.meta.put({key:baselineKey(account),value:baseline});
@@ -69,8 +71,8 @@ async function applyValue(key:string,op:SyncOperation,ids:Set<string>,personal:b
   }));
  }
  if(kind==='document'&&ids.has(id)&&['displayName','globalDictionaryEnabled','groupIds','markedRead'].includes(field)){if(op.kind==='set'){if(field==='groupIds'){if(!Array.isArray(value)||value.some(item=>typeof item!=='string'))return false;await replaceDocumentGroups(id,value);}else if(field==='displayName'?typeof value==='string':typeof value==='boolean')await db.documents.update(id,{[field]:value});else return false;}return true;}if(kind==='reading'&&ids.has(id)){if(op.kind==='delete')await db.reading.delete(id);else if(value?.documentId===id&&value.anchor&&typeof value.progressRatio==='number')await db.reading.put(value as ReadingState);return true;}if(kind==='recent'&&ids.has(id)){if(op.kind==='delete')await db.recent.delete(id);else if(value?.documentId===id)await db.recent.put(value as RecentEntry);return true;}if(kind==='bookmark'&&value?.id===id&&ids.has(value.documentId)){await db.bookmarks.put({...value,deleted:op.kind==='delete'||value.deleted} as Bookmark);return true;}if(kind==='preferences'&&(id==='global'?personal:ids.has(id))&&fields.includes(field as typeof fields[number])){const old=await db.preferences.get(id);const next:ReadingPreferences={...old,id,scope:id==='global'?'global':'document',documentId:id==='global'?undefined:id};if(op.kind==='set')Object.assign(next,{[field]:value});else delete (next as any)[field];await db.preferences.put(next);return true;}if(kind==='rule'&&value?.id===id&&typeof value.sourceText==='string'&&typeof value.replacementText==='string'&&(value.dictionaryId==='global'?personal:ids.has(String(value.dictionaryId).slice(9)))){await db.rules.put({...value,deleted:op.kind==='delete'||value.deleted} as ReplacementRule);return true;}if(kind==='group'&&personal&&value?.id===id&&typeof value.name==='string'){await db.groups.put({...value,deleted:op.kind==='delete'||value.deleted} as LibraryGroup);if(op.kind==='delete'||value.deleted)await removeGroup(id);return true;}return false;}
-export async function materialize(account:string,personal:boolean,onlyStories=false){const ids=await scopedIds(account),ops=await db.ops.where('accountKey').equals(account).toArray();const groups=new Map<string,SyncOperation[]>();for(const op of ops){if(onlyStories&&!isStoryEntity(op.entityKey))continue;const list=groups.get(op.entityKey)??[];list.push(op);groups.set(op.entityKey,list);}const baseline=(await db.meta.get(baselineKey(account)))?.value as Record<string,string>|undefined??{};
- for(const [key,operations] of groups){const heads=mergeHeads(operations);await db.heads.put({accountKey:account,entityKey:key,headOpIds:heads.map(h=>h.opId)});if(heads.length&&!isConflict(heads)){const head=heads[0];if(await applyValue(key,head,ids,personal,baseline[key]))baseline[key]=canonical(head.value);}}
+export async function materialize(account:string,personal:boolean,mobile=isMobileDevice()){const ids=await scopedIds(account),ops=await db.ops.where('accountKey').equals(account).toArray();const groups=new Map<string,SyncOperation[]>();for(const op of ops){if(!matchesDevice(op.entityKey,mobile))continue;const list=groups.get(op.entityKey)??[];list.push(op);groups.set(op.entityKey,list);}const baseline=(await db.meta.get(baselineKey(account)))?.value as Record<string,string>|undefined??{};
+ for(const [key,operations] of groups){const heads=mergeHeads(operations);await db.heads.put({accountKey:account,entityKey:key,headOpIds:heads.map(h=>h.opId)});if(heads.length&&!isConflict(heads)){const head=heads[0];if(await applyValue(key.replace(/^mobile-preferences:/,'preferences:'),head,ids,personal,baseline[key]))baseline[key]=canonical(head.value);}}
  await db.meta.put({key:baselineKey(account),value:baseline});}
-export async function listConflicts(account:string,onlyStories=false){const records=await db.heads.where('accountKey').equals(account).toArray();const result:{key:string;heads:SyncOperation[]}[]=[];for(const row of records){if(onlyStories&&!isStoryEntity(row.entityKey))continue;const heads=(await db.ops.bulkGet(row.headOpIds)).filter((v):v is SyncOperation=>!!v);if(isConflict(heads))result.push({key:row.entityKey,heads});}return result;}
-export async function resolveConflict(account:string,key:string,chosen:SyncOperation,personal:boolean,onlyStories=false){if(onlyStories&&!isStoryEntity(key))return;const parents=await knownHeads(account,key);if(!parents.includes(chosen.opId))throw Error('Xung đột đã thay đổi, vui lòng kiểm tra lại.');const operation:SyncOperation={...chosen,opId:crypto.randomUUID(),deviceId:await deviceId(),parents,state:'pending',createdAt:Date.now()};await db.ops.put(operation);await materialize(account,personal,onlyStories);}
+export async function listConflicts(account:string,mobile=isMobileDevice()){const records=await db.heads.where('accountKey').equals(account).toArray();const result:{key:string;heads:SyncOperation[]}[]=[];for(const row of records){if(!matchesDevice(row.entityKey,mobile))continue;const heads=(await db.ops.bulkGet(row.headOpIds)).filter((v):v is SyncOperation=>!!v);if(isConflict(heads))result.push({key:row.entityKey,heads});}return result;}
+export async function resolveConflict(account:string,key:string,chosen:SyncOperation,personal:boolean,mobile=isMobileDevice()){if(!matchesDevice(key,mobile))return;const parents=await knownHeads(account,key);if(!parents.includes(chosen.opId))throw Error('Xung đột đã thay đổi, vui lòng kiểm tra lại.');const operation:SyncOperation={...chosen,opId:crypto.randomUUID(),deviceId:await deviceId(),parents,state:'pending',createdAt:Date.now()};await db.ops.put(operation);await materialize(account,personal,mobile);}

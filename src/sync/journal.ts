@@ -2,7 +2,6 @@ import {db,type SyncOperation} from '../storage/db';
 import {captureLocalChanges,ingestOperations,materialize} from './mutations';
 import {downloadPrivate,listKind,listPrivate,privateInfo,uploadPrivate} from './private-files';
 import {DRIVE,driveFetch,getRemote,type RemoteFile} from './drive-client';
-import {isStoryEntity} from './device-mode';
 import {locked} from '../storage/locks';
 
 function journalKey(account:string,file:RemoteFile){
@@ -44,20 +43,20 @@ async function replaceLegacyJournal(account:string,old:RemoteFile,copies:RemoteF
 }
 
 export async function syncJournal(
- account:string,personal:boolean,onlyStories:boolean,signal:AbortSignal,
+ account:string,personal:boolean,signal:AbortSignal,
  allow:(kind:'transfer'|'journal-read')=>boolean,
 ){
  return locked(`sync-journal:${account}`,async()=>{
   signal.throwIfAborted();
-  await captureLocalChanges(account,personal,onlyStories);
+  await captureLocalChanges(account,personal);
   const pending=await db.ops.where('state').equals('pending')
-   .filter(op=>op.accountKey===account&&(!onlyStories||isStoryEntity(op.entityKey))).toArray();
+   .filter(op=>op.accountKey===account).toArray();
   const [legacy,files]=await Promise.all([listKind(account,'ops','appDataFolder'),listPrivate(account,'ops')]);
-  const readable=onlyStories?[...files,...legacy]:files;
+  const readable=files;
   const keys=readable.map(file=>journalKey(account,file));
   const cached=await db.meta.bulkGet(keys);
   const unread=readable.filter((_,index)=>!cached[index]);
-  const oldJournals=onlyStories?[]:legacy;
+  const oldJournals=legacy;
   const uploadNeeded=!!(oldJournals.length||pending.length);
   const allowed=uploadNeeded?allow('transfer'):!unread.length||allow('journal-read');
 
@@ -79,8 +78,8 @@ export async function syncJournal(
     });
    }
   }
-  await captureLocalChanges(account,personal,onlyStories);
-  await materialize(account,personal,onlyStories);
+  await captureLocalChanges(account,personal);
+  await materialize(account,personal);
   return allowed;
  });
 }

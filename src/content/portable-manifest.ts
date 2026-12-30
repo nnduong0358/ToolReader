@@ -5,7 +5,7 @@ export interface Payload {path:string;hash:string;byteLength:number;mime:string}
 export interface PortableManifest {schemaVersion:1;document:DocumentRecord;revision:ContentRevision;batches:Payload[];assets:Payload[];pdfText:Payload;companions:CompanionResource[];source?:Payload;manifestHash:string}
 const jsonBlob=(value:unknown)=>new Blob([JSON.stringify(value)],{type:'application/json'});
 async function payload(path:string,blob:Blob):Promise<Payload>{return {path,hash:await hashBlob(blob),byteLength:blob.size,mime:blob.type};}
-export async function createPortableDocument(documentId:string,includeSource=false,expectedRevisionId?:string,options?:{storiesOnly?:boolean}):Promise<Blob>{return locked(`document:${documentId}`,async()=>{
+export async function createPortableDocument(documentId:string,includeSource=false,expectedRevisionId?:string):Promise<Blob>{return locked(`document:${documentId}`,async()=>{
  const doc=await db.documents.get(documentId);if(!doc?.activeRevisionId||doc.localState!=='ready')throw Error('Tài liệu chưa sẵn sàng để xuất.');if(expectedRevisionId&&doc.activeRevisionId!==expectedRevisionId)throw Error('Nội dung truyện vừa thay đổi. Hãy thử đồng bộ lại.');const revision=await db.revisions.get(doc.activeRevisionId);if(!revision||revision.state!=='ready')throw Error('Thiếu nội dung chuẩn hóa.');
  const archive=new ZipWriter(new BlobWriter('application/zip'));const batches:Payload[]=[],assets:Payload[]=[];
  const companions=await db.companions.where('documentId').equals(doc.id).toArray();const hashes=new Set([...revision.assetHashes,...(revision.derivedRepresentationHashes??[]),...companions.map(c=>c.hash)]);
@@ -15,7 +15,6 @@ export async function createPortableDocument(documentId:string,includeSource=fal
   const text=jsonBlob(await db.pdfText.where('revisionId').equals(revision.id).toArray());const pdfText=await payload('content/pdf-text.json',text);await archive.add(pdfText.path,new BlobReader(text),{useWebWorkers:false});
   let source:Payload|undefined;if(includeSource){const blob=await getBlob(doc.sourceHash);source={path:`files/${doc.sourceHash}`,hash:doc.sourceHash,byteLength:blob.size,mime:blob.type};await archive.add(source.path,new BlobReader(blob),{level:0,useWebWorkers:false});}
   const document={...doc,error:undefined,pendingRevisionId:undefined};
-  if(options?.storiesOnly)Object.assign(document,{groupIds:[],globalDictionaryEnabled:true,lastOpenedAt:0});
   const base={schemaVersion:1 as const,document,revision,batches,assets,pdfText,companions,source};const manifest:PortableManifest={...base,manifestHash:await hashBlob(jsonBlob(base))};await archive.add('manifest.json',new TextReader(JSON.stringify(manifest)),{useWebWorkers:false});return await archive.close();
  }catch(error){await archive.close().catch(()=>{});throw error;}
 });}

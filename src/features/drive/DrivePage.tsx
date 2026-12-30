@@ -6,8 +6,8 @@ import {useLive} from '../../storage/use-live';
 import {connectDrive,currentAccount,disconnectDrive} from '../../sync/auth';
 import {savedClientId} from '../../sync/client-id';
 import {downloadDocument,trashDriveDocument} from '../../sync/document-sync';
-import {isMobileDevice,storiesOnly} from '../../sync/device-mode';
-import {syncLibrary,syncPersonal} from '../../sync/foreground-sync';
+import {isMobileDevice} from '../../sync/device-mode';
+import {syncLibrary} from '../../sync/foreground-sync';
 import {listConflicts,resolveConflict} from '../../sync/mutations';
 import {documentShelf} from '../../storage/document-model';
 import {DocumentShelfLabel} from '../library/DocumentShelfLabel';
@@ -26,13 +26,11 @@ export function DrivePage(){
  const progress=useSyncExternalStore(watchProgress,()=>currentProgress(account));
  const busy=!!task||!!progress?.active;
  const mobile=isMobileDevice();
- const onlyStories=useLive(storiesOnly,[],mobile);
- const personal=useLive(syncPersonal,[],true);
  const docs=useLive(()=>db.documents.toArray(),[],[]);
  const accountInfo=useLive<SyncAccount|undefined>(()=>account?db.accounts.get(account):Promise.resolve(undefined),[account],undefined);
  const remote=useLive<DriveDocument[]>(()=>account?db.driveDocs.where('accountKey').equals(account).filter(r=>r.remoteState==='ready').toArray():Promise.resolve([]),[account],[]);
  const transfers=useLive<Transfer[]>(()=>account?db.transfers.where('accountKey').equals(account).toArray():Promise.resolve([]),[account],[]);
- const conflicts=useLive(()=>account?listConflicts(account,onlyStories):Promise.resolve([]),[account,onlyStories],[]);
+ const conflicts=useLive(()=>account?listConflicts(account):Promise.resolve([]),[account],[]);
  useEffect(()=>{
   const restored=()=>setAccount(currentAccount());
   restored();
@@ -48,7 +46,7 @@ export function DrivePage(){
   catch(e){setError(controller.signal.aborted?'Đã dừng đồng bộ.':e instanceof Error?e.message:String(e));if(!currentAccount())setAccount(undefined);}
   finally{setTask(undefined);}
  }
- const success=onlyStories?'Đã đồng bộ truyện.':'Đã đồng bộ thư viện và dữ liệu đọc.';
+ const success='Đã đồng bộ thư viện và dữ liệu đọc.';
  async function connect(signal:AbortSignal){
   const key=await connectDrive(clientId);
   setAccount(key);setEditing(false);
@@ -84,15 +82,7 @@ export function DrivePage(){
    </>:<>
     <strong>{accountInfo?.emailLabel??account}</strong>
     <p class="muted">Tên và nội dung truyện được mã hóa trước khi tải lên. Khóa nằm trong dữ liệu ứng dụng ẩn trên Drive. Không xóa dữ liệu ứng dụng này nếu còn cần đọc truyện.</p>
-    {!onlyStories&&<p class="muted">Khi đồng bộ, tệp truyện cũ chưa mã hóa được chuyển vào Thùng rác sau khi ToolReader xác minh bản mã hóa.</p>}
-    <label class="row"><input type="checkbox" checked={onlyStories} disabled={busy||mobile} onChange={e=>{
-     void db.meta.put({key:'sync-stories-only',value:e.currentTarget.checked});
-    }}/>Chỉ đồng bộ truyện trên thiết bị này</label>
-    <label class="row"><input type="checkbox" checked={!onlyStories&&personal} disabled={busy||onlyStories} onChange={e=>{
-     const value=e.currentTarget.checked;
-     void run(async signal=>{await db.meta.put({key:'sync-personal',value});return syncLibrary(account,signal);},success);
-    }}/>Đồng bộ thêm cài đặt, nhóm và từ điển chung</label>
-    {onlyStories&&<small>Chế độ chỉ đồng bộ truyện đang bật. Cài đặt và dữ liệu đọc được lưu riêng trên thiết bị này.</small>}
+    <small>Đồng bộ thư viện và dữ liệu đọc. Cài đặt giao diện dùng chung với các {mobile?'điện thoại':'máy tính'} khác.</small>
     <div class="row">
      <button class="primary" disabled={busy} onClick={()=>void run(signal=>syncLibrary(account,signal),success)}>Đồng bộ ngay</button>
      {accountInfo?.lastSuccessAt&&<small>Lần đồng bộ gần nhất: {new Date(accountInfo.lastSuccessAt).toLocaleString('vi')}</small>}
@@ -120,7 +110,7 @@ export function DrivePage(){
    {conflicts.length>0&&<section class="card stack"><h2>Xung đột đồng bộ</h2>
     {conflicts.map(c=><div class="stack"><p>{c.key}</p>{c.heads.map(head=><div class="row">
      <pre style={{maxWidth:'100%',whiteSpace:'pre-wrap',overflowWrap:'anywhere',flex:1}}>{JSON.stringify(head.value)}</pre>
-     <button disabled={busy} onClick={()=>void run(async signal=>{await resolveConflict(account,c.key,head,personal,onlyStories);return syncLibrary(account,signal);},'Đã giải quyết xung đột.')}>Dùng bản này</button>
+     <button disabled={busy} onClick={()=>void run(async signal=>{await resolveConflict(account,c.key,head,true);return syncLibrary(account,signal);},'Đã giải quyết xung đột.')}>Dùng bản này</button>
     </div>)}</div>)}
    </section>}
    {transfers.length>0&&<section class="card stack"><h2>Truyền tệp</h2>

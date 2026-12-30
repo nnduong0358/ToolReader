@@ -32,7 +32,7 @@ it('preserves a shelf edit made between capture and materialization',async()=>{
 });
 
 
-it('keeps local reader settings separate in stories-only mode',async()=>{
+it('shares story state while keeping desktop and mobile preferences separate',async()=>{
  const account='account',id='doc',sourceHash='b'.repeat(64);
  await db.documents.put({id,sourceHash,format:'txt',originalFilename:'doc.txt',displayName:'Doc',bytes:10,
   addedAt:1,lastOpenedAt:0,localState:'remote-only',syncEnabled:true,groupIds:[],globalDictionaryEnabled:true});
@@ -49,8 +49,13 @@ it('keeps local reader settings separate in stories-only mode',async()=>{
  await captureLocalChanges(account,true,true);
  await materialize(account,true,true);
  expect((await db.documents.get(id))?.shelf).toBe('archived');
- expect((await db.documents.get(id))?.globalDictionaryEnabled).toBe(true);
+ expect((await db.documents.get(id))?.globalDictionaryEnabled).toBe(false);
  expect((await getPreferences()).fontSize).toBe(28);
  expect((await getPreferences(id)).lineHeight).toBe(1.7);
- expect(await db.ops.where('state').equals('pending').count()).toBe(0);
+ const pending=await db.ops.where('state').equals('pending').toArray();
+ expect(pending.filter(op=>op.entityKey.includes('preferences:')).every(op=>op.entityKey.startsWith('mobile-preferences:'))).toBe(true);
+ expect(pending.some(op=>op.entityKey==='mobile-preferences:global:fontSize')).toBe(true);
+ await materialize(account,true,false);
+ expect((await getPreferences()).fontSize).toBe(36);
+ expect((await getPreferences(id)).lineHeight).toBe(2.2);
 });

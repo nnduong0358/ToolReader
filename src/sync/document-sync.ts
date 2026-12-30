@@ -5,11 +5,10 @@ import {migrateDocuments,cleanupOriginals,forgetTrashed} from './migrate-private
 import {detectFormat} from '../content/adapters/registry';
 import {documentShelf} from '../storage/document-model';
 import {assertDocumentCanBeRemoved} from '../storage/document-repository';
-import {storiesOnly} from './device-mode';
 import {withDriveNetwork} from './network-policy';
 import {syncJournal} from './journal';
 export async function folderFor(account:string){return locked(`drive-folder:${account}`,async()=>{const folders=await listFiles(account,`trashed = false and mimeType = 'application/vnd.google-apps.folder' and ${property('toolReaderKind','folder')}`);if(folders[0])return folders[0].id;const id=await generateId(account);const response=await driveFetch(account,`${DRIVE}/files?fields=id`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name:'ToolReader',mimeType:'application/vnd.google-apps.folder',appProperties:{toolReaderKind:'folder'}})});return (await response.json()).id as string;});}
-export async function uploadDocument(account:string,documentId:string,parent:string,signal?:AbortSignal,report?:FileProgress,sources?:Map<string,string>,onlyStories=false){
+export async function uploadDocument(account:string,documentId:string,parent:string,signal?:AbortSignal,report?:FileProgress,sources?:Map<string,string>){
  return locked(`drive-document:${account}:${documentId}`,async()=>{
   const doc=await db.documents.get(documentId);
   if(!doc?.activeRevisionId||doc.localState!=='ready')throw Error('Tài liệu chưa sẵn sàng.');
@@ -18,7 +17,7 @@ export async function uploadDocument(account:string,documentId:string,parent:str
    await getBlob(doc.sourceHash),doc.originalFilename,'source',properties,parent,signal,report)).id;
   signal?.throwIfAborted();
   report?.('Đang đóng gói nội dung…');
-  const bundle=await createPortableDocument(documentId,false,doc.activeRevisionId,{storiesOnly:onlyStories});
+  const bundle=await createPortableDocument(documentId,false,doc.activeRevisionId);
   const normalized=await uploadPrivate(account,bundle,`ToolReader-${documentId}-${doc.activeRevisionId}.zip`,'bundle',
    {...properties,sourceId,revisionId:doc.activeRevisionId,format:doc.format},parent,signal,report);
   await db.transaction('rw',db.driveDocs,db.documents,async()=>{
@@ -135,7 +134,7 @@ export async function trashDriveDocument(account:string,id:string){
   const row=await db.driveDocs.get([account,id]);
   if(row?.remoteState!=='ready')throw Error('Truyện này không còn trong danh sách Drive.');
   const refreshed=await withDriveNetwork('manual',undefined,async({signal,allow})=>
-   syncJournal(account,false,await storiesOnly(),signal,allow));
+   syncJournal(account,true,signal,allow));
   if(!refreshed)throw Error('Cần cập nhật trạng thái truyện trước khi xóa trên Drive.');
   return locked(`drive-document:${account}:${id}`,()=>locked(`document:${id}`,async()=>{
    assertDocumentCanBeRemoved(await db.documents.get(id));
