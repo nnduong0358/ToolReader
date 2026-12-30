@@ -80,6 +80,17 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
   await expect(page.getByRole('button',{name:'Đã đọc (1)'})).toBeVisible();
   await expect(page.locator('.book-open,.recent-item')).toHaveCount(0);
  }
+ if(format==='docx'){
+  const previousJournals=contents('ops').length;
+  await page.getByRole('link',{name:'Cài đặt',exact:true}).click();
+  await page.getByLabel('Phông chữ').selectOption('Arial, sans-serif');
+  await page.getByLabel('Cỡ chữ').evaluate(element=>{
+   const input=element as HTMLInputElement;
+   input.value='32';
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  await expect.poll(()=>contents('ops').length,{timeout:10000}).toBeGreaterThan(previousJournals);
+ }
  const other=await browser.newContext();
  try{
   const mobile=format==='txt';
@@ -89,10 +100,15 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
   await second.getByLabel('OAuth Client ID').fill('fake.apps.googleusercontent.com');
   await second.getByRole('button',{name:'Kết nối Google Drive'}).click();
   const beforeListing=mediaReads;
-  await expect(second.getByText(mobile?'Đã cập nhật danh sách. Truyền dữ liệu đang chờ Wi-Fi hoặc xác nhận.':synced)).toBeVisible({timeout:20000});
+  await expect(second.getByText(synced)).toBeVisible({timeout:20000});
   expect(mediaReads).toBe(beforeListing);
   if(mobile)await expect(second.getByText('Cài đặt giao diện dùng chung với các điện thoại khác.',{exact:false})).toBeVisible();
   await expect(second.getByText('Chỉ trên Drive')).toBeVisible();
+  if(!mobile){
+   await second.getByRole('link',{name:'Cài đặt',exact:true}).click();
+   await expect(second.getByLabel('Phông chữ')).toHaveValue('Arial, sans-serif');
+   await expect(second.getByLabel('Cỡ chữ')).toHaveValue('32');
+  }
   // Opening a Drive-only book after reloading must not require a second login.
   if(format==='txt')await second.reload();
   await second.getByRole('link',{name:'Thư viện'}).click();
@@ -112,18 +128,24 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
   }
   if(mobile){
    const beforeOpen=mediaReads;
-   second.once('dialog',async dialog=>{
-    expect(dialog.message()).toContain('dữ liệu di động');
-    await dialog.dismiss();
-   });
-   await second.locator('.book-open').click();
-   await expect(second.locator('.book-open')).toBeVisible();
+   await Promise.all([
+    second.waitForEvent('dialog').then(async dialog=>{
+     expect(dialog.message()).toContain('dữ liệu di động');
+     await dialog.dismiss();
+    }),
+    second.locator('.book-open').click(),
+   ]);
+   await expect(second.getByText(/Đang tải .* từ Drive/)).toHaveCount(0);
    expect(mediaReads).toBe(beforeOpen);
-   second.once('dialog',dialog=>dialog.accept());
+   await Promise.all([
+    second.waitForEvent('dialog').then(dialog=>dialog.accept()),
+    second.locator('.book-open').click(),
+   ]);
+  }else{
+   await second.locator('.book-open').click();
   }
-  await second.locator('.book-open').click();
 
-  const expectedText=mobile?originalText:changedText;
+  const expectedText=changedText;
   await expect(second.getByText(expectedText,{exact:true})).toBeVisible({timeout:15000});
   await second.evaluate(()=>navigator.serviceWorker.ready);
   await expect.poll(()=>second.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
@@ -150,22 +172,10 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
   network.type='cellular';
   network.dispatchEvent(new Event('change'));
  });
- const beforeUpload=uploads;
- const handled=page.waitForEvent('dialog').then(async dialog=>{
-  expect(dialog.message()).toContain('dữ liệu di động');
-  await dialog.dismiss();
- });
  await page.getByLabel('Chọn tệp truyện').setInputFiles({
   name:'new.txt',mimeType:'text/plain',buffer:Buffer.from('Truyện thêm sau khi kết nối.'),
  });
  await expect(page.getByText('Truyện thêm sau khi kết nối.')).toBeVisible();
- await handled;
- expect(uploads).toBe(beforeUpload);
- await page.evaluate(()=>{
-  const network=(navigator as Navigator&{connection:EventTarget&{type:string}}).connection;
-  network.type='wifi';
-  network.dispatchEvent(new Event('change'));
- });
  await expect.poll(()=>contents('bundle').length,{timeout:10000}).toBe(2);
  await openReaderControls(page);
  await page.getByRole('button',{name:'Về thư viện'}).click();

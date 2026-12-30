@@ -14,7 +14,6 @@ export function networkKind():Network {
  return info?.type==='cellular'?'cellular':'unknown';
 }
 
-let backgroundDeclined=false;
 const guards=new WeakMap<AbortSignal,()=>void>();
 
 export function checkDriveNetwork(signal?:AbortSignal|null){
@@ -33,24 +32,22 @@ export async function withDriveNetwork<T>(
  let declined=false;
  const check=()=>{
   const current=networkKind();
-  if(current==='wifi')backgroundDeclined=false;
   if(current==='offline'||(approved&&approved!==current))
    controller.abort(new DOMException('Kết nối mạng đã thay đổi. Tác vụ Drive đã dừng.','AbortError'));
  };
- const allow=(kind:'transfer'|'journal-read')=>{
+ const allow=()=>{
   check();
   signal.throwIfAborted();
   const network=networkKind();
+  if(mode!=='read')return true;
   if(network==='wifi'||approved===network){
    approved=network;
    return true;
   }
-  if(declined||(mode==='background'&&(backgroundDeclined||kind==='journal-read')))return false;
+  if(declined)return false;
   const label=network==='cellular'?'Bạn đang dùng dữ liệu di động.':'ToolReader chưa xác nhận được Wi-Fi.';
-  const action=mode==='read'?'Tải truyện này từ Google Drive?':'Cho phép truyền dữ liệu Google Drive lần này?';
-  if(!window.confirm(label+' '+action)){
+  if(!window.confirm(label+' Tải truyện này từ Google Drive?')){
    declined=true;
-   backgroundDeclined=true;
    return false;
   }
   // The OS can change networks while the confirmation is open.
@@ -59,7 +56,6 @@ export async function withDriveNetwork<T>(
    signal.throwIfAborted();
   }
   approved=network;
-  backgroundDeclined=false;
   return true;
  };
  const info=typeof navigator==='undefined'?undefined:connection();
@@ -79,12 +75,7 @@ export async function withDriveNetwork<T>(
 
 export function watchNetworkChange(listener:()=>void){
  const info=connection();
- const changed=()=>{
-  if(networkKind()==='wifi'){
-   backgroundDeclined=false;
-   listener();
-  }
- };
+ const changed=()=>{if(networkKind()!=='offline')listener();};
  info?.addEventListener('change',changed);
  return ()=>info?.removeEventListener('change',changed);
 }

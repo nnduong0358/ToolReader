@@ -53,7 +53,7 @@ export function syncLibrary(account:string,external?:AbortSignal,mode:'manual'|'
    if(issues.length)throw Error(issues.slice(0,3).join(' · '));
    const complete=!discovery.deferred&&canUpload&&syncedJournal;
    await db.accounts.update(account,{...(complete?{lastSuccessAt:Date.now()}:{}),state:'ready',lastError:undefined});
-   progress.finish(complete?'Đã hoàn tất':'Đang chờ Wi-Fi hoặc xác nhận truyền dữ liệu');
+   progress.finish(complete?'Đã hoàn tất':'Đồng bộ chưa hoàn tất');
    return complete;
   }catch(e){
    progress.finish(signal?.aborted?'Đã dừng':'Đã dừng do lỗi');
@@ -78,9 +78,10 @@ export function startForegroundSync(){
  }
  let previous:string|undefined,debounce:number|undefined;
  const subscription=liveQuery(async()=>{
-  const docs=await db.documents.toArray();
-  return JSON.stringify(docs.filter(d=>d.localState==='ready'||d.shelf!==undefined||d.markedRead!==undefined)
-   .map(d=>[d.id,d.activeRevisionId,d.shelf,d.markedRead]));
+  const [docs,preferences]=await Promise.all([db.documents.toArray(),db.preferences.toArray()]);
+  const stories=docs.filter(d=>d.localState==='ready'||d.shelf!==undefined||d.markedRead!==undefined)
+   .map(d=>[d.id,d.activeRevisionId,d.shelf,d.markedRead]);
+  return JSON.stringify([stories,preferences]);
  }).subscribe(next=>{
   if(previous!==undefined&&previous!==next){
    clearTimeout(debounce);
@@ -89,7 +90,7 @@ export function startForegroundSync(){
   previous=next;
  });
  const timer=window.setInterval(()=>{
-  if(networkKind()==='wifi'&&!currentProgress(currentAccount())?.active)void sync();
+  if(networkKind()!=='offline'&&!currentProgress(currentAccount())?.active)void sync();
  },60000);
  const unwatch=watchNetworkChange(sync);
  window.addEventListener('online',sync);

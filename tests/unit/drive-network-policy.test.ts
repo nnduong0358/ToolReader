@@ -14,21 +14,33 @@ function network(type?:string,online=true){
 it('asks for approval when only a speed estimate is available',async()=>{
  const {confirm}=network();
  confirm.mockReturnValueOnce(false).mockReturnValueOnce(true);
- const result=await withDriveNetwork('manual',undefined,async({allow})=>[allow('transfer'),allow('transfer')]);
+ const result=await withDriveNetwork('read',undefined,async({allow})=>[allow('transfer'),allow('transfer')]);
  expect(result).toEqual([false,false]);
  expect(confirm).toHaveBeenCalledTimes(1);
- await expect(withDriveNetwork('manual',undefined,async({allow})=>allow('transfer'))).resolves.toBe(true);
+ await expect(withDriveNetwork('read',undefined,async({allow})=>allow('transfer'))).resolves.toBe(true);
  expect(confirm).toHaveBeenCalledTimes(2);
 });
 
 it('stops a transfer when the connection changes from Wi-Fi to mobile data',async()=>{
  const {connection,confirm}=network('wifi');
- await withDriveNetwork('manual',undefined,async({allow,signal})=>{
+ await withDriveNetwork('read',undefined,async({allow,signal})=>{
   expect(allow('transfer')).toBe(true);
   connection.type='cellular';
   connection.dispatchEvent(new Event('change'));
   expect(signal.aborted).toBe(true);
   expect(()=>checkDriveNetwork(signal)).toThrow('Kết nối mạng đã thay đổi');
+ });
+ expect(confirm).not.toHaveBeenCalled();
+});
+
+it('automatically syncs over mobile data and keeps going when Wi-Fi becomes available',async()=>{
+ const {connection,confirm}=network('cellular');
+ await withDriveNetwork('background',undefined,async({allow,signal})=>{
+  expect(allow('journal-read')).toBe(true);
+  connection.type='wifi';
+  connection.dispatchEvent(new Event('change'));
+  expect(allow('transfer')).toBe(true);
+  expect(signal.aborted).toBe(false);
  });
  expect(confirm).not.toHaveBeenCalled();
 });

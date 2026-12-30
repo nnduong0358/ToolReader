@@ -42,7 +42,7 @@ export function DrivePage(){
  async function run(action:(signal:AbortSignal)=>Promise<unknown>,success:string,cancellable=true){
   setError('');setMessage('');
   const controller=new AbortController();setTask({controller,cancellable});
-  try{const result=await action(controller.signal);setMessage(result===false?'Đã cập nhật danh sách. Truyền dữ liệu đang chờ Wi-Fi hoặc xác nhận.':success);}
+  try{const result=await action(controller.signal);setMessage(result===false?'Đồng bộ chưa hoàn tất.':success);}
   catch(e){setError(controller.signal.aborted?'Đã dừng đồng bộ.':e instanceof Error?e.message:String(e));if(!currentAccount())setAccount(undefined);}
   finally{setTask(undefined);}
  }
@@ -70,7 +70,7 @@ export function DrivePage(){
   </div>}
   {issue?<p role="alert" class="notice error">{issue}</p>:!busy&&message&&<p role="status" class="notice">{message}</p>}
   <section class="card stack">
-   <p>ToolReader tự tải truyện mới lên Drive khi xác nhận được Wi-Fi. Trên mạng khác, ứng dụng hỏi trước khi truyền tệp. Mở truyện trong thư viện để tải nội dung về.</p>
+   <p>ToolReader tự đồng bộ Drive khi có mạng, kể cả trên dữ liệu di động. Mở truyện trong thư viện để tải nội dung về.</p>
    {!account?<>
     {!GOOGLE_CLIENT_ID&&(editing?<label class="field">OAuth Client ID công khai
      <input aria-label="OAuth Client ID" value={clientId} onInput={e=>setClientId(e.currentTarget.value)} placeholder="…apps.googleusercontent.com"/>

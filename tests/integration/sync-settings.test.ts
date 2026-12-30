@@ -55,7 +55,21 @@ it('shares story state while keeping desktop and mobile preferences separate',as
  const pending=await db.ops.where('state').equals('pending').toArray();
  expect(pending.filter(op=>op.entityKey.includes('preferences:')).every(op=>op.entityKey.startsWith('mobile-preferences:'))).toBe(true);
  expect(pending.some(op=>op.entityKey==='mobile-preferences:global:fontSize')).toBe(true);
+ await db.preferences.clear(); // Reuse the journal with an empty desktop profile.
  await materialize(account,true,false);
  expect((await getPreferences()).fontSize).toBe(36);
  expect((await getPreferences(id)).lineHeight).toBe(2.2);
+});
+
+
+it('preserves a font edit or reset made after settings are captured',async()=>{
+ const account='account';
+ await setPreferences(undefined,{fontSize:32,fontFamily:'Arial, sans-serif'});
+ await captureLocalChanges(account,true);
+ await setPreferences(undefined,{fontSize:35});
+ await materialize(account,true);
+ expect((await getPreferences()).fontSize).toBe(35);
+ await resetPreferences();
+ await materialize(account,true);
+ expect((await getPreferences()).fontFamily).toBe(DEFAULT_PREFERENCES.fontFamily);
 });
