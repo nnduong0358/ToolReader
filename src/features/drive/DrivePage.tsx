@@ -88,11 +88,11 @@ export function DrivePage(){
     <label class="row"><input type="checkbox" checked={onlyStories} disabled={busy||mobile} onChange={e=>{
      void db.meta.put({key:'sync-stories-only',value:e.currentTarget.checked});
     }}/>Chỉ đồng bộ truyện trên thiết bị này</label>
-    {onlyStories?<small>Cài đặt và dữ liệu đọc được lưu riêng trên thiết bị này.</small>:
-    <label class="row"><input type="checkbox" checked={personal} disabled={busy} onChange={e=>{
+    <label class="row"><input type="checkbox" checked={!onlyStories&&personal} disabled={busy||onlyStories} onChange={e=>{
      const value=e.currentTarget.checked;
      void run(async signal=>{await db.meta.put({key:'sync-personal',value});return syncLibrary(account,signal);},success);
-    }}/>Đồng bộ cài đặt, nhóm và từ điển chung</label>}
+    }}/>Đồng bộ thêm cài đặt, nhóm và từ điển chung</label>
+    {onlyStories&&<small>Chế độ chỉ đồng bộ truyện đang bật. Cài đặt và dữ liệu đọc được lưu riêng trên thiết bị này.</small>}
     <div class="row">
      <button class="primary" disabled={busy} onClick={()=>void run(signal=>syncLibrary(account,signal),success)}>Đồng bộ ngay</button>
      {accountInfo?.lastSuccessAt&&<small>Lần đồng bộ gần nhất: {new Date(accountInfo.lastSuccessAt).toLocaleString('vi')}</small>}

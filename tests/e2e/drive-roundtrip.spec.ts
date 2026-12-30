@@ -91,7 +91,12 @@ for(const format of ['txt','docx'] as const)test(`Drive mock ${format} transfers
   const beforeListing=mediaReads;
   await expect(second.getByText(mobile?'Đã cập nhật danh sách. Truyền dữ liệu đang chờ Wi-Fi hoặc xác nhận.':synced)).toBeVisible({timeout:20000});
   expect(mediaReads).toBe(beforeListing);
-  if(mobile)await expect(second.getByRole('checkbox',{name:'Chỉ đồng bộ truyện trên thiết bị này'})).toBeChecked();
+  if(mobile){
+   await expect(second.getByRole('checkbox',{name:'Chỉ đồng bộ truyện trên thiết bị này'})).toBeChecked();
+   const settings=second.getByRole('checkbox',{name:'Đồng bộ thêm cài đặt, nhóm và từ điển chung'});
+   await expect(settings).toBeDisabled();
+   await expect(settings).not.toBeChecked();
+  }
   await expect(second.getByText('Chỉ trên Drive')).toBeVisible();
   // Opening a Drive-only book after reloading must not require a second login.
   if(format==='txt')await second.reload();
