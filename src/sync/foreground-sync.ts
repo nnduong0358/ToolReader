@@ -95,6 +95,7 @@ export function startForegroundSync(){
  const unwatch=watchNetworkChange(sync);
  window.addEventListener('online',sync);
  document.addEventListener('visibilitychange',sync);
+ void sync();
  return()=>{
   unwatch();subscription.unsubscribe();clearTimeout(debounce);window.clearInterval(timer);
   window.removeEventListener('online',sync);document.removeEventListener('visibilitychange',sync);

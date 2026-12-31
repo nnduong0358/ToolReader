@@ -51,14 +51,29 @@ it('shares story state while keeping desktop and mobile preferences separate',as
  expect((await db.documents.get(id))?.shelf).toBe('archived');
  expect((await db.documents.get(id))?.globalDictionaryEnabled).toBe(false);
  expect((await getPreferences()).fontSize).toBe(28);
- expect((await getPreferences(id)).lineHeight).toBe(1.7);
+ expect((await getPreferences(id)).lineHeight).toBe(DEFAULT_PREFERENCES.lineHeight);
  const pending=await db.ops.where('state').equals('pending').toArray();
  expect(pending.filter(op=>op.entityKey.includes('preferences:')).every(op=>op.entityKey.startsWith('mobile-preferences:'))).toBe(true);
  expect(pending.some(op=>op.entityKey==='mobile-preferences:global:fontSize')).toBe(true);
  await db.preferences.clear(); // Reuse the journal with an empty desktop profile.
  await materialize(account,true,false);
  expect((await getPreferences()).fontSize).toBe(36);
- expect((await getPreferences(id)).lineHeight).toBe(2.2);
+ expect((await getPreferences(id)).fontSize).toBe(36);
+});
+
+it('allows wordsPerPage below 100 and ignores non-finite values',async()=>{
+ await setPreferences(undefined,{wordsPerPage:25});
+ expect((await getPreferences()).wordsPerPage).toBe(25);
+ await setPreferences(undefined,{wordsPerPage:1});
+ expect((await getPreferences()).wordsPerPage).toBe(1);
+ await setPreferences(undefined,{wordsPerPage:Number.NaN});
+ expect((await getPreferences()).wordsPerPage).toBe(1);
+});
+
+it('applies global preferences to every document even if a legacy document row exists',async()=>{
+ await setPreferences(undefined,{fontSize:24,theme:'dark'});
+ await setPreferences('legacy-doc',{fontSize:40,theme:'sepia'});
+ expect(await getPreferences('legacy-doc')).toMatchObject({fontSize:24,theme:'dark'});
 });
 
 

@@ -62,7 +62,6 @@ test('reader applies Vietnamese typography, themes and custom colors to the actu
  }
 
  await openReaderControls(page);
- await page.getByRole('button',{name:'Mặc định',exact:true}).click();
  await page.getByRole('button',{name:'Sepia'}).click();
  await expect(paper).toHaveCSS('background-color','rgb(243, 231, 204)');
  await expect(paragraph).toHaveCSS('color','rgb(88, 68, 46)');
@@ -71,7 +70,7 @@ test('reader applies Vietnamese typography, themes and custom colors to the actu
  await expect(paragraph).toHaveCSS('font-family',/Arial/);
  await page.getByLabel('Cỡ chữ').fill('26');
  await expect(paragraph).toHaveCSS('font-size','26px');
- await page.getByRole('button',{name:'Truyện này'}).click();
+ await expect(page.getByRole('button',{name:'Truyện này'})).toHaveCount(0);
  await page.getByLabel('Phông chữ').selectOption({label:'Sans-serif (không chân)'});
  await expect(paragraph).toHaveCSS('font-family','sans-serif');
  await page.getByRole('button',{name:/Tối/}).click();
@@ -92,8 +91,8 @@ test('reader applies Vietnamese typography, themes and custom colors to the actu
  await openReaderControls(page);
  await expect(page.getByLabel('Phông chữ')).toHaveValue('sans-serif');
  await page.getByRole('button',{name:'Khôi phục mặc định'}).click();
- await expect(paragraph).toHaveCSS('font-family',/Arial/);
- await expect(paper).toHaveCSS('background-color','rgb(243, 231, 204)');
+ await expect(paragraph).toHaveCSS('font-family',/Georgia/);
+ await expect(paper).toHaveCSS('background-color','rgb(255, 253, 250)');
 });
 
 test('reader starts with hidden controls and recognizes both Vietnamese chapter orders',async({page})=>{
@@ -115,8 +114,9 @@ test('reader starts with hidden controls and recognizes both Vietnamese chapter 
  await page.getByRole('button',{name:'Aa Cài đặt'}).click();
  await page.getByRole('button',{name:'Sepia'}).click();
  await page.getByRole('button',{name:'Phân trang',exact:true}).click();
- await page.getByLabel('Số từ mỗi trang').fill('100');
+ await page.getByLabel('Số từ mỗi trang').fill('40');
  await page.getByLabel('Số từ mỗi trang').press('Tab');
+ await expect(page.getByLabel('Số từ mỗi trang')).toHaveValue('40');
  await expect(page.getByLabel('Số trang')).toBeVisible();
  await page.getByRole('button',{name:'Ẩn điều khiển đọc'}).click();
  await expect(page.getByRole('dialog',{name:'Cài đặt'})).toHaveCount(0);
@@ -125,6 +125,13 @@ test('reader starts with hidden controls and recognizes both Vietnamese chapter 
  await page.reload();
  await expect(page.getByLabel('Số trang')).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Mở điều khiển đọc'})).toHaveAttribute('aria-expanded','false');
+ await page.keyboard.press('ArrowRight');
+ await expect(page.locator('.chapter-bubble')).toHaveText('2/3');
+ await page.keyboard.press('ArrowRight');
+ await expect(page.locator('.chapter-bubble')).toHaveText('3/3');
+ await page.keyboard.press('ArrowLeft');
+ await expect(page.locator('.chapter-bubble')).toHaveText('2/3');
+ await expect(page.locator('.chapter-bubble')).toHaveCount(0,{timeout:6500});
 });
 
 test('reopens at a late chapter in a batched novel',async({page,context})=>{

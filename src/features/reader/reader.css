@@ -158,3 +158,25 @@
 .reader-shell:has(> .page-controls) .reader-drawer {
   max-height: calc(100dvh - var(--reader-header-height) - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
+
+.chapter-bubble {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--reader-ink) 86%, transparent);
+  color: var(--reader-paper);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 14px #0003;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.reader-shell:has(> .page-controls) .chapter-bubble {
+  bottom: calc(68px + env(safe-area-inset-bottom));
+}

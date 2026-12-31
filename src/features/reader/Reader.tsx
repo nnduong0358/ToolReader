@@ -15,7 +15,7 @@ import {anchorFor} from './reading-anchor';
 import {getPreferences} from '../../storage/preferences-repository';
 import {DEFAULT_PREFERENCES,readerColors,type Preferences} from '../settings/preferences-model';
 import {SettingsPanel} from '../settings/SettingsPanel';
-import {TocPanel} from './TocPanel';
+import {TocPanel,activeTocIndex} from './TocPanel';
 import {BookmarkPanel} from './BookmarkPanel';
 import {SearchPanel} from './SearchPanel';
 import {PagedContent} from './PagedContent';
@@ -39,7 +39,7 @@ export function Reader({documentId}:{documentId:string}){
  const selectedViewMode=viewMode??(savedView==='fixed'||savedView==='reflow'?savedView:undefined);
  const content=useLive(()=>openContent(documentId,selectedViewMode),[documentId,selectedViewMode],undefined as Awaited<ReturnType<typeof openContent>>|undefined);
  const job=useLive(()=>getImportState(documentId),[documentId],undefined);
- const storedPrefs=useLive<Preferences|undefined>(()=>getPreferences(documentId),[documentId],undefined);
+ const storedPrefs=useLive<Preferences|undefined>(()=>getPreferences(),[],undefined);
  const prefs=storedPrefs??DEFAULT_PREFERENCES;
  const [encoding,setEncoding]=useState(false);
  const [zoom,setZoom]=useState<string>();
@@ -49,9 +49,12 @@ export function Reader({documentId}:{documentId:string}){
  const [jump,setJump]=useState<ReadingAnchor>();
  const [firstAnchor,setFirstAnchor]=useState<ReadingAnchor>();
  const [tocError,setTocError]=useState(false);
+ const [chapterBubble,setChapterBubble]=useState<{current:number;total:number}>();
+ const bubbleTimer=useRef<number>();
  const doc=content?.document;
  const revision=content?.revision;
  const view=content?.view;
+ const tocEntries=revision?.toc.filter(t=>t.targetAnchor.viewId===view?.id)??[];
  const [showOriginal,setShowOriginal]=useState(false);
  const storedRules=useLive(()=>activeRules(documentId),[documentId],NO_RULES);
  const rules=showOriginal?NO_RULES:storedRules;
@@ -78,6 +81,30 @@ export function Reader({documentId}:{documentId:string}){
   setProgress(ratio);
   void saveReading(documentId,anchor,ratio,capturedAt);
  },[documentId]);
+
+ useEffect(()=>()=>{clearTimeout(bubbleTimer.current);},[]);
+
+ useEffect(()=>{
+  if(!revision||!view||!tocEntries.length)return;
+  function onKeyDown(e:KeyboardEvent){
+   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+   if(encoding||companions||zoom)return;
+   const target=e.target as HTMLElement|null;
+   if(target&&(target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target.tagName)))return;
+   const currentAnchor=jump??state?.anchor??firstAnchor;
+   const currentIndex=activeTocIndex(tocEntries,currentAnchor);
+   const nextIndex=e.key==='ArrowLeft'?currentIndex-1:currentIndex+1;
+   if(nextIndex<0||nextIndex>=tocEntries.length)return;
+   e.preventDefault();
+   setJump({...tocEntries[nextIndex].targetAnchor});
+   setChapterBubble({current:nextIndex+1,total:tocEntries.length});
+   clearTimeout(bubbleTimer.current);
+   bubbleTimer.current=window.setTimeout(()=>setChapterBubble(undefined),5000);
+  }
+  window.addEventListener('keydown',onKeyDown);
+  return()=>window.removeEventListener('keydown',onKeyDown);
+ },[revision?.id,view?.id,tocEntries,jump,state?.anchor,firstAnchor,encoding,companions,zoom]);
 
  function go(target:ReadingAnchor){setJump({...target});setPanel(undefined);}
  function openPanel(target:keyof typeof PANEL_LABELS){
@@ -145,7 +172,7 @@ export function Reader({documentId}:{documentId:string}){
      </header>
      {panel==='toc'&&<>
       {refreshRevisionId&&<p class="notice" role="status">{tocError?'Chưa cập nhật được mục lục.':'Đang cập nhật mục lục…'}</p>}
-      <TocPanel anchor={state?.anchor??firstAnchor} entries={revision?.toc.filter(t=>t.targetAnchor.viewId===view?.id)??[]} onNavigate={go}/>
+      <TocPanel anchor={state?.anchor??firstAnchor} entries={tocEntries} onNavigate={go}/>
      </>}
      {panel==='search'&&revision&&view&&<SearchPanel revision={revision} view={view} rules={rules} onNavigate={target=>setJump({...target})}/>}
      {panel==='bookmarks'&&<BookmarkPanel documentId={documentId} anchor={state?.anchor??firstAnchor} onNavigate={go}/>}
@@ -186,6 +213,7 @@ export function Reader({documentId}:{documentId:string}){
      jump={jump} onAnchor={onAnchor} onZoom={setZoom} rules={rules}/>):
    <main class="reader-loading"><p>{doc?.error??'Đang chuẩn bị nội dung…'}</p></main>}
   {controlsOpen&&fixedPageCount>0&&<PageControls page={fixedPage} total={fixedPageCount} onPage={jumpPdf}/>}
+  {chapterBubble&&<div class="chapter-bubble" role="status" aria-live="polite">{chapterBubble.current}/{chapterBubble.total}</div>}
   {revision&&view&&<SelectionReplace key={`${revision.id}:${view.id}`} documentId={documentId}
    revisionId={revision.id} viewId={view.id} rules={rules}/>}
   {encoding&&doc&&<EncodingDialog doc={doc} onClose={()=>setEncoding(false)}/>}
