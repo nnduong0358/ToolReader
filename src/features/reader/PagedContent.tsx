@@ -34,7 +34,7 @@ export function PagedContent({revision,view,wordsPerPage,anchor,jump,onAnchor,on
  view:ContentView;
  wordsPerPage:number;
  anchor?:ReadingAnchor;
- jump?:ReadingAnchor;
+ jump?:ReadingAnchor&{toTop?:boolean};
  onAnchor:(a:ReadingAnchor,r:number,capturedAt?:number)=>void;
  onZoom?:(url:string)=>void;
  rules?:ReplacementRule[];
@@ -81,10 +81,25 @@ export function PagedContent({revision,view,wordsPerPage,anchor,jump,onAnchor,on
 
  useEffect(()=>{
   if(!jump)return;
-  pendingAnchor.current=jump;
-  seekTarget.current={anchor:jump,persist:true};
-  const target=findPage(pages,jump);
+  const {toTop,...cleanJump}=jump;
+  pendingAnchor.current=cleanJump;
+  const target=findPage(pages,cleanJump);
   manual.current=target>=0;
+  if(toTop){
+   seekTarget.current=undefined;
+   if(target>=0){
+    if(target===page){
+     if(scrollRef.current)scrollRef.current.scrollTop=0;
+    }else{
+     setPage(target);
+    }
+    const order=Number(cleanJump.blockId?.split('-').at(-1)??0);
+    const ratio=view.blockCount>1&&Number.isFinite(order)?order/(view.blockCount-1):target/Math.max(1,pages.length-1);
+    onAnchor(cleanJump,Math.min(1,Math.max(0,ratio)));
+   }
+   return;
+  }
+  seekTarget.current={anchor:cleanJump,persist:true};
   if(target>=0){
    if(target===page)setSeekTick(tick=>tick+1);
    else setPage(target);

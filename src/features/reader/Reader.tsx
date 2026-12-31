@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState} from 'preact/hooks';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'preact/hooks';
 import {db,type ReplacementRule,type ReadingState} from '../../storage/db';
 import {useLive} from '../../storage/use-live';
 import {openContent} from '../../content/content-service';
@@ -46,7 +46,7 @@ export function Reader({documentId}:{documentId:string}){
  const [progress,setProgress]=useState(0);
  const [controlsOpen,setControlsOpen]=useState(false);
  const [panel,setPanel]=useState<keyof typeof PANEL_LABELS>();
- const [jump,setJump]=useState<ReadingAnchor>();
+ const [jump,setJump]=useState<ReadingAnchor&{toTop?:boolean}>();
  const [firstAnchor,setFirstAnchor]=useState<ReadingAnchor>();
  const [tocError,setTocError]=useState(false);
  const [chapterBubble,setChapterBubble]=useState<{current:number;total:number}>();
@@ -57,7 +57,9 @@ export function Reader({documentId}:{documentId:string}){
  const tocEntries=revision?.toc.filter(t=>t.targetAnchor.viewId===view?.id)??[];
  const [showOriginal,setShowOriginal]=useState(false);
  const storedRules=useLive(()=>activeRules(documentId),[documentId],NO_RULES);
- const rules=showOriginal?NO_RULES:storedRules;
+ const rulesKey=useMemo(()=>JSON.stringify(storedRules.map(r=>[r.id,r.sourceText,r.replacementText,r.caseSensitive,r.wholeWord,r.enabled])),[storedRules]);
+ const stableRules=useMemo(()=>storedRules,[rulesKey]);
+ const rules=showOriginal?NO_RULES:stableRules;
 
  const refreshRevisionId=panel==='toc'&&doc?.format==='txt'&&revision?.state==='ready'&&
   (revision.tocVersion??0)<TXT_TOC_VERSION?revision.id:undefined;
@@ -97,7 +99,7 @@ export function Reader({documentId}:{documentId:string}){
    const nextIndex=e.key==='ArrowLeft'?currentIndex-1:currentIndex+1;
    if(nextIndex<0||nextIndex>=tocEntries.length)return;
    e.preventDefault();
-   setJump({...tocEntries[nextIndex].targetAnchor});
+   setJump({...tocEntries[nextIndex].targetAnchor,toTop:true});
    setChapterBubble({current:nextIndex+1,total:tocEntries.length});
    clearTimeout(bubbleTimer.current);
    bubbleTimer.current=window.setTimeout(()=>setChapterBubble(undefined),5000);
@@ -172,7 +174,7 @@ export function Reader({documentId}:{documentId:string}){
      </header>
      {panel==='toc'&&<>
       {refreshRevisionId&&<p class="notice" role="status">{tocError?'Chưa cập nhật được mục lục.':'Đang cập nhật mục lục…'}</p>}
-      <TocPanel anchor={state?.anchor??firstAnchor} entries={tocEntries} onNavigate={go}/>
+      <TocPanel anchor={state?.anchor??firstAnchor} entries={tocEntries} onNavigate={target=>{setJump({...target,toTop:true});setPanel(undefined);}}/>
      </>}
      {panel==='search'&&revision&&view&&<SearchPanel revision={revision} view={view} rules={rules} onNavigate={target=>setJump({...target})}/>}
      {panel==='bookmarks'&&<BookmarkPanel documentId={documentId} anchor={state?.anchor??firstAnchor} onNavigate={go}/>}

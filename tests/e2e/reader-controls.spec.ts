@@ -147,7 +147,7 @@ test('search worker counts all results and navigates to a later result window',a
  await page.goto('/');const text=Array.from({length:120},(_,i)=>`Đoạn ${i+1}. Diệp Phàm.`).join('\n');await page.getByLabel('Chọn tệp truyện').setInputFiles({name:'search.txt',mimeType:'text/plain',buffer:Buffer.from(text)});await expect(page.getByText('Đoạn 1. Diệp Phàm.',{exact:true})).toBeVisible();await expect(page.locator('.reader-import-progress')).toHaveCount(0);await openReaderControls(page);await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();await page.getByLabel('Tìm nội dung').fill('Diệp Phàm');await expect(page.getByText('120 kết quả',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Kết quả trước'}).click();await expect(page.getByText('120 kết quả · 120/120',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/Đoạn 120/})).toBeVisible();
 });
 
-test('paged mode scrolls to the reading anchor on jump and after reload',async({page})=>{
+test('paged mode scrolls to the saved anchor on open and resets to top on chapter change',async({page})=>{
  await page.goto('/');
  const body=Array.from({length:30},(_,i)=>`Đoạn ${i+1}: Nội dung đọc truyện dài để tạo thanh cuộn trong chế độ phân trang.`).join('\n');
  const text=`Chương 1\n${body}\nChương 2\n${body}\nChương 3\n${body}`;
@@ -159,10 +159,11 @@ test('paged mode scrolls to the reading anchor on jump and after reload',async({
  await page.getByLabel('Số từ mỗi trang').fill('5000');
  await page.getByLabel('Số từ mỗi trang').press('Tab');
  await page.getByRole('button',{name:'Ẩn điều khiển đọc'}).click();
- await page.keyboard.press('ArrowRight');
- await expect(page.locator('.chapter-bubble')).toHaveText('2/3');
- await expect(page.getByRole('heading',{name:'Chương 2',exact:true})).toBeInViewport();
+ await page.getByRole('heading',{name:'Chương 2',exact:true}).scrollIntoViewIfNeeded();
  await page.waitForTimeout(300);
  await page.reload();
  await expect(page.getByRole('heading',{name:'Chương 2',exact:true})).toBeInViewport();
+ await page.keyboard.press('ArrowRight');
+ await expect(page.locator('.chapter-bubble')).toHaveText('2/3');
+ await expect.poll(()=>page.locator('.reader-scroll').evaluate(el=>el.scrollTop)).toBe(0);
 });
