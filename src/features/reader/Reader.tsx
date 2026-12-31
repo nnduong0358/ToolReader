@@ -207,7 +207,7 @@ export function Reader({documentId}:{documentId:string}){
   </div>}
   {revision&&view&&view.batchCount>0&&state!==null&&storedPrefs?
    (prefs.mode==='paged'&&view.mode!=='fixed'&&revision.state==='ready'?
-    <PagedContent revision={revision} view={view} wordsPerPage={prefs.wordsPerPage} anchor={state?.anchor}
+    <PagedContent checkpoint={checkpoint} revision={revision} view={view} wordsPerPage={prefs.wordsPerPage} anchor={state?.anchor}
      jump={jump} onAnchor={onAnchor} onZoom={setZoom} rules={rules} showControls={controlsOpen}/>:
     <VirtualContent checkpoint={checkpoint} revision={revision} view={view} anchor={state?.anchor}
      jump={jump} onAnchor={onAnchor} onZoom={setZoom} rules={rules}/>):
